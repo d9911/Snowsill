@@ -1,0 +1,15 @@
+/* The colours of night; src/features/hours/palettes.js replaces them when the hour changes. */
+:root {
+  --ground: #0d1733;
+  --sheet: #17244a;
+  --line: #6f82b5;
+  --ink: #f3f6ff;
+  --dim: #b9c5e4;
+  --accent: #ffcf6b;
+  --on-accent: #1b1404;
+
+  --display: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --text: Onest, system-ui, sans-serif;
+  --side: clamp(16px, 5vw, 72px);
+  --recolor: 1.2s;
+}

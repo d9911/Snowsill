@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Snowsill: snow you can push, roll and throw</title>
+    <meta name="description" content="Living snow for any web page: it settles on forms, windows and letters, rolls into balls and turns into snowmen." />
+    <link rel="stylesheet" href="src/fonts/fonts.css" />
+    <link rel="stylesheet" href="src/app/styles/tokens.css" />
+    <link rel="stylesheet" href="src/app/styles/base.css" />
+    <link rel="stylesheet" href="src/app/styles/layout.css" />
+    <link rel="stylesheet" href="src/shared/scrollbar.css" />
+    <link rel="stylesheet" href="src/features/hours/hours.css" />
+    <link rel="stylesheet" href="src/features/language/language.css" />
+    <link rel="stylesheet" href="src/features/window-pane/window-pane.css" />
+    <link rel="stylesheet" href="src/features/word/word.css" />
+    <link rel="stylesheet" href="src/features/weather/weather.css" />
+    <link rel="stylesheet" href="src/features/demo-window/demo-window.css" />
+    <link rel="stylesheet" href="src/features/design-prompt/design-prompt.css" />
+    <script type="module" src="src/app/main.js"></script>
+    <meta name="theme-color" content="#0d1733" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://snowsill.d9911.org/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Snowsill: snow you can push, roll and throw" />
+    <meta
+      property="og:description"
+      content="Living snow for any web page: it settles on forms, windows and letters, rolls into balls and turns into snowmen."
+    />
+    <meta property="og:url" content="https://snowsill.d9911.org/" />
+    <meta property="og:image" content="https://snowsill.d9911.org/src/img/social.png" />
+    <meta property="og:image:alt" content="A giant word covered with snow in front of a night town, with two snowmen beside it" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Snowsill: snow you can push, roll and throw" />
+    <meta
+      name="twitter:description"
+      content="Living snow for any web page: it settles on forms, windows and letters, rolls into balls and turns into snowmen."
+    />
+    <meta name="twitter:image" content="https://snowsill.d9911.org/src/img/social.png" />
+    <link rel="icon" href="src/img/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="src/img/icon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="src/img/icon-192x192.png" />
+    <link rel="manifest" href="src/manifest.webmanifest" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Snowsill",
+        "url": "https://snowsill.d9911.org/",
+        "description": "Living snow for any web page: it settles on forms, windows and letters, rolls into balls and turns into snowmen.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript.",
+        "inLanguage": ["en", "ru", "es"],
+        "isAccessibleForFree": true
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#content" data-i18n="skip">Skip to the content</a>
+    <header class="header">
+      <div class="brand">Snowsill</div>
+      <div class="hours" role="radiogroup" aria-label="Time of day" data-i18n-label="hours">
+        <label><input type="radio" name="hour" value="dawn" /><span data-i18n="dawn">Dawn</span></label>
+        <label><input type="radio" name="hour" value="day" /><span data-i18n="day">Day</span></label>
+        <label><input type="radio" name="hour" value="dusk" /><span data-i18n="dusk">Dusk</span></label>
+        <label><input type="radio" name="hour" value="night" /><span data-i18n="night">Night</span></label>
+      </div>
+      <select class="language" id="language" aria-label="Language" data-i18n-label="language">
+        <option value="en" lang="en">English</option>
+        <option value="ru" lang="ru">Русский</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+    </header>
+    <main id="content" tabindex="-1">
+      <div class="hero">
+        <canvas class="window-pane" aria-hidden="true"></canvas>
+        <div class="word-place"><div class="word" data-snowsill="text" aria-hidden="true">Snowday</div></div>
+
+        <div class="hero__bottom">
+          <div class="hero__story">
+            <h1 data-i18n="title">Snow you can take in your hand</h1>
+            <p data-i18n="lead">
+              It settles on letters, forms and windows. Press on the snow and drag: it rolls into a ball. Put one ball on another, and you have a snowman.
+            </p>
+          </div>
+          <form class="word-form" data-snowsill>
+            <label for="word-field" data-i18n="word_label">Write a word on the glass</label>
+            <input
+              class="word-form__field"
+              id="word-field"
+              maxlength="14"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="For example, winter"
+              data-i18n-placeholder="word_placeholder"
+            />
+            <div class="word-form__buttons">
+              <button class="button button--main" type="button" data-build data-i18n="build">Build a snowman</button>
+              <button class="button" type="button" data-shake data-i18n="shake">Shake the snow off</button>
+            </div>
+          </form>
+        </div>
+        <div class="sill" data-snowsill="snow"></div>
+      </div>
+
+      <section class="section" aria-labelledby="moves-title">
+        <h2 id="moves-title" data-i18n="moves_title">What the hand can do</h2>
+        <dl class="moves">
+          <div>
+            <dt data-i18n="push">Push</dt>
+            <dd data-i18n="push_text">Move the mouse through a drift. The snow heaps up in front and falls off the edge.</dd>
+          </div>
+          <div>
+            <dt data-i18n="roll">Roll</dt>
+            <dd data-i18n="roll_text">Press on the snow and drag along the ledge. The ball grows and leaves a trail.</dd>
+          </div>
+          <div>
+            <dt data-i18n="stack">Stack</dt>
+            <dd data-i18n="stack_text">Let a ball go right above another one. Two or three balls make a snowman.</dd>
+          </div>
+          <div>
+            <dt data-i18n="throw">Throw</dt>
+            <dd data-i18n="throw_text">Take a snowman by its body and let go in motion. A hard landing breaks it.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="section" aria-labelledby="weather-title">
+        <h2 id="weather-title" data-i18n="weather_title">Set your own weather</h2>
+        <p class="section__lead" data-i18n="weather_lead">The sliders change the snow on this page, and the code repeats their settings.</p>
+        <div class="weather">
+          <form class="weather__sliders" data-snowsill>
+            <div class="weather__presets">
+              <button class="button" type="button" data-preset="calm" aria-pressed="true" data-i18n="calm">Quiet snow</button>
+              <button class="button" type="button" data-preset="storm" aria-pressed="false" data-i18n="storm">Snowstorm</button>
+              <button class="button" type="button" data-preset="moon" aria-pressed="false" data-i18n="moon">Snow on the Moon</button>
+            </div>
+            <div class="slider">
+              <label for="density" data-i18n="density">Flakes</label><input type="range" id="density" name="density" /><output for="density"></output>
+            </div>
+            <div class="slider">
+              <label for="speed" data-i18n="speed">Speed</label><input type="range" id="speed" name="speed" /><output for="speed"></output>
+            </div>
+            <div class="slider"><label for="wind" data-i18n="wind">Wind</label><input type="range" id="wind" name="wind" /><output for="wind"></output></div>
+            <div class="slider">
+              <label for="maxDepth" data-i18n="maxDepth">Depth</label><input type="range" id="maxDepth" name="maxDepth" /><output for="maxDepth"></output>
+            </div>
+            <div class="slider">
+              <label for="gravity" data-i18n="gravity">Gravity</label><input type="range" id="gravity" name="gravity" /><output for="gravity"></output>
+            </div>
+            <fieldset class="weather__builders">
+              <legend class="visually-hidden" data-i18n="snowmen">Snowmen</legend>
+              <label class="check"><input type="checkbox" name="autoBuild" /><span data-i18n="autoBuild">Snowmen build themselves</span></label>
+              <div class="slider">
+                <label for="minSnowmen" data-i18n="minSnowmen">At least</label><input type="range" id="minSnowmen" name="minSnowmen" /><output
+                  for="minSnowmen"
+                ></output>
+              </div>
+              <div class="slider">
+                <label for="maxSnowmen" data-i18n="maxSnowmen">At most</label><input type="range" id="maxSnowmen" name="maxSnowmen" /><output
+                  for="maxSnowmen"
+                ></output>
+              </div>
+              <div class="slider">
+                <label for="buildEvery" data-i18n="buildEvery">Every, s</label><input type="range" id="buildEvery" name="buildEvery" /><output
+                  for="buildEvery"
+                ></output>
+              </div>
+            </fieldset>
+          </form>
+          <div class="weather__code">
+            <h2 data-i18n="code_title">Take it to your page</h2>
+            <p class="section__lead" data-i18n="code_lead">Put snowsill.js next to your page and add these lines. Nothing else to install.</p>
+            <pre tabindex="0"><code data-code></code></pre>
+            <div class="weather__buttons">
+              <button class="button button--main" type="button" data-copy-code data-i18n="copy_code">Copy the code</button>
+              <a class="button" href="src/download/snowsill.js" download data-i18n="download">Download snowsill.js</a>
+            </div>
+            <p class="weather__status" data-code-status role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="places-title">
+        <h2 id="places-title" data-i18n="places_title">Where the snow lies</h2>
+        <dl class="places">
+          <div class="places__row" data-snowsill="snow">
+            <dt data-i18n="place_form">On the only form</dt>
+            <dd data-i18n="place_form_text">One visible form on the page? The snow finds it without settings.</dd>
+          </div>
+          <div class="places__row" data-snowsill="snow">
+            <dt data-i18n="place_window">On an open window</dt>
+            <dd data-i18n="place_window_text">The snow moves to the window. Close it, and everything on the page is still where you left it.</dd>
+            <dd><button class="button" type="button" data-open-window data-i18n="open_window">Open a window</button></dd>
+          </div>
+          <div class="places__row" data-snowsill="snow">
+            <dt data-i18n="place_marked">Where you say</dt>
+            <dd data-i18n="place_marked_text">Mark any element with data-snowsill, or its letters with data-snowsill="text".</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p data-years>2026</p>
+      <div class="design-prompt">
+        <div class="design-spot" data-design-spot aria-hidden="true"><img src="src/img/icon-48x48.png" width="28" height="28" alt="" draggable="false" /></div>
+        <p class="design-prompt__status" data-design-status role="status"></p>
+      </div>
+      <a class="footer__author" href="https://d9911.org/" rel="author">Denis Gutsuliak</a>
+    </footer>
+
+    <dialog class="demo-window" aria-labelledby="demo-window-title">
+      <h2 id="demo-window-title" data-i18n="window_title">It snows here too</h2>
+      <p data-i18n="window_text">This is an ordinary dialog element. The snow sees it by itself.</p>
+      <form method="dialog"><button class="button button--main" data-i18n="close">Close</button></form>
+    </dialog>
+  </body>
+</html>

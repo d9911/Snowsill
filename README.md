@@ -1,3 +1,129 @@
 # Snowsill
 
-Snow you can push, roll and throw.
+<img src="src/img/icon-192x192.png" alt="Snowsill" width="96">
+
+[English](README.md) · [Русский](docs/README.ru.md) · [Español](docs/README.es.md)
+
+![JavaScript vanilla](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
+![Window WebGL](https://img.shields.io/badge/Window-WebGL-990000?logo=webgl&logoColor=white)
+![Snow Canvas 2D](https://img.shields.io/badge/Snow-Canvas%202D-2f62ad)
+[![Check](https://github.com/d9911/Snowsill/actions/workflows/check.yml/badge.svg)](https://github.com/d9911/Snowsill/actions/workflows/check.yml)
+
+**Snow you can take in your hand.** It settles on forms, windows and letters of any web page; you can push it, roll it into balls, build snowmen and throw them. ⛄
+
+**Live:** [snowsill.d9911.org](https://snowsill.d9911.org/)
+
+![A hand rolls two snowballs, puts one on the other to make a snowman, and throws it onto the giant word](docs/demo.gif)
+
+## Features
+
+- Settles by itself on an open window, on marked elements, or on the only form of the page.
+- Lies on letters by their real outline, not on a box around them.
+- Heaps up under the mouse and falls off the edge.
+- Rolls into balls: press on the snow and drag. A ball grows and leaves a bare trail.
+- Stacks: two or three balls make a snowman with a face that follows the pointer. Take off its head, or carry it by the body.
+- Throws: a hard landing breaks a snowman, and a very hard one turns a ball back into snow.
+- Builds snowmen by itself, between the smallest and the largest number you set.
+- Never takes a press meant for a button, a link or a field.
+- The page has sliders for the weather and gives you the code with the same settings.
+- Four hours of the day, light and dark; the steamed-up window can be wiped with the pointer.
+- English, Russian and Spanish.
+
+## Screenshots
+
+| Night | Dusk in Spanish |
+| --- | --- |
+| ![Night](docs/night.png) | ![Dusk in Spanish](docs/dusk.png) |
+
+| Dawn in Russian | Day |
+| --- | --- |
+| ![Dawn in Russian](docs/dawn.png) | ![Day](docs/day.png) |
+
+| Weather and code | Snow on a window | Phone |
+| --- | --- | --- |
+| ![Weather and code](docs/weather.png) | ![Snow on a window](docs/window.png) | <img src="docs/phone.png" alt="Phone" width="200"> |
+
+## Use it on your page
+
+Put one file, [snowsill.js](src/download/snowsill.js), next to your page:
+
+```html
+<script type="module">
+  import { mount } from './snowsill.js';
+  mount({ minSnowmen: 1, maxSnowmen: 4 });
+</script>
+```
+
+Options and their default values:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `target` | `null` | where the snow lies; found by itself when not set |
+| `area` | `null` | element the snow falls in; the whole screen when not set |
+| `density` | `1` | how many flakes |
+| `speed` | `1` | how fast they fall |
+| `wind` | `10` | px/s, minus is to the left |
+| `maxDepth` | `34` | px, the deepest snow |
+| `startFill` | `0.4` | 0..1, snow that lies from the start |
+| `growth` | `1` | how fast the snow piles up |
+| `gravity` | `1` | weight of the snowballs |
+| `snowmen` | `[{ at: 0.68, size: 58 }, { at: 0.86, size: 72 }]` | places on the ledge (0..1) and heights in px |
+| `autoBuild` | `true` | snowmen build themselves |
+| `minSnowmen` | `2` | this many appear as soon as there is enough snow |
+| `maxSnowmen` | `3` | then new ones come up to this number |
+| `buildEvery` | `20` | seconds between them |
+| `interactive` | `true` | the snow can be pushed, rolled and thrown |
+| `theme` | `'auto'` | `auto`, `dark` or `light`: background of the page |
+| `zIndex` | `2147483000` | layer of the canvas |
+
+`mount` returns an object with `set(options)`, `shake()`, `build()`, `refresh()`, `stop()`, `start()` and `destroy()`. Mark an element with `data-snowsill` to put snow on it, with `data-snowsill="snow"` to do so without snowmen, or with `data-snowsill="text"` to put snow on the letters of one line.
+
+## Run locally
+
+This is a static site made of ES modules, so it needs an HTTP server. With Node.js 22 or later:
+
+```bash
+npm run dev      # Wrangler with the production headers
+npm run check    # syntax, local file references, snowsill.js is up to date
+npm test         # tests of the rules
+npm run bundle   # rebuilds src/download/snowsill.js
+```
+
+Without Node.js, run `python3 -m http.server 8000` and open [http://localhost:8000](http://localhost:8000).
+
+## Structure
+
+```text
+index.html                  markup and metadata
+src/                        application code
+  app/                      entry point that connects the features, global styles
+  features/snow/            the snow itself: domain (drifts, balls, builder) → ui (ledges, painter)
+  features/window-pane/     WebGL town, steam and frost
+  features/word/            the giant word
+  features/weather/         sliders and the code
+  features/hours/           hours of the day and their colours
+  features/demo-window/     the window for the demonstration
+  features/language/        translations
+  features/design-prompt/   description of the design
+  shared/                   scrollbar, storage, years
+  download/                 the snow in one file, built by tools/bundle.mjs
+  fonts/                    fonts (SIL OFL 1.1)
+  img/                      icons
+tools/                      bundle and icons
+```
+
+`domain` holds rules without browser APIs and is covered by tests. Features do not import each other; `src/app/main.js` connects them.
+
+## Technologies
+
+HTML, CSS, JavaScript, Canvas 2D, WebGL, Popover API.
+
+## Author
+
+Denis Gutsuliak ([d9911.org](https://d9911.org/)), 2026.
+
+## License
+
+The [LICENSE](LICENSE) file holds the text of GNU GPL v3 and the additional terms of the author: private use and learning are allowed; publishing and commercial use need written permission of the author.
+
+The fonts Dela Gothic One and Onest are under the SIL Open Font License 1.1 (texts in [src/fonts](src/fonts)).

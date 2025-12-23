@@ -1,0 +1,27 @@
+{
+  "name": "snowsill",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Snow you can push, roll and throw: it settles on forms, windows and letters of any web page.",
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "bundle": "node tools/bundle.mjs",
+    "check": "node .github/scripts/check-site.mjs && node tools/bundle.mjs --check",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/d9911/Snowsill.git"
+  },
+  "author": {
+    "name": "Denis Gutsuliak",
+    "email": "admin@d9911.org",
+    "url": "https://d9911.org/"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "bugs": {
+    "url": "https://github.com/d9911/Snowsill/issues"
+  },
+  "homepage": "https://snowsill.d9911.org/"
+}

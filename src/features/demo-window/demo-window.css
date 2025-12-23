@@ -1,0 +1,21 @@
+.demo-window {
+  width: min(480px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.demo-window::backdrop {
+  background: rgb(4 8 22 / 62%);
+}
+
+.demo-window h2 {
+  font-size: 1.6rem;
+}
+
+.demo-window p {
+  margin: 10px 0 20px;
+  color: var(--dim);
+}
