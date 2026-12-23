@@ -1,7 +1,6 @@
 {
+  // Cloudflare Pages: npm run build puts the published files into dist/.
   "name": "snowsill",
   "compatibility_date": "2026-12-22",
-  "assets": {
-    "directory": "."
-  }
+  "pages_build_output_dir": "./dist"
 }

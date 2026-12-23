@@ -13,13 +13,14 @@
 
 **Sitio:** [snowsill.d9911.org](https://snowsill.d9911.org/)
 
-![Una mano hace dos bolas de nieve, pone una sobre otra, sale un muñeco y lo lanza sobre la palabra gigante](demo.gif)
+![Una mano hace dos bolas de nieve, pone una sobre otra, sale un muñeco y lo lanza](demo.gif)
 
 ## Funciones
 
 - Se posa sola en una ventana abierta, en los elementos marcados o en el único formulario de la página.
 - Cae sobre las letras según su contorno real, no sobre un recuadro.
 - Se amontona delante del ratón y cae por el borde.
+- Está hecha de granos con masa real: mantén pulsado y volarán a tu mano para formar una bola. Una bola rota se deshace en granos que vuelven al montón.
 - Se hace bola: pulsa sobre la nieve y arrastra. La bola crece y deja un rastro limpio.
 - Se apila: dos o tres bolas forman un muñeco que sigue el puntero con la mirada. Puedes quitarle la cabeza o llevarlo por el cuerpo.
 - Se lanza: un golpe fuerte rompe el muñeco y uno muy fuerte convierte la bola otra vez en nieve.
@@ -84,6 +85,7 @@ Es un sitio estático de módulos ES, así que necesita un servidor HTTP. Con No
 
 ```bash
 npm run dev      # Wrangler con las cabeceras de producción
+npm run build    # reúne los archivos publicados en dist/
 npm run check    # sintaxis, archivos locales y snowsill.js al día
 npm test         # pruebas de las reglas
 npm run bundle   # vuelve a crear src/download/snowsill.js
@@ -91,13 +93,32 @@ npm run bundle   # vuelve a crear src/download/snowsill.js
 
 Sin Node.js, ejecuta `python3 -m http.server 8000` y abre [http://localhost:8000](http://localhost:8000).
 
+## Publicación
+
+`npm run build` pone en `dist/` solo los archivos del sitio. Ambos servicios publican esa carpeta.
+
+**Cloudflare Pages**, la dirección principal `snowsill.d9911.org`: **Workers & Pages** → crear una aplicación de Pages → conectar el repositorio.
+
+| Ajuste | Valor |
+| --- | --- |
+| Project name | `snowsill` |
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+Tras la primera publicación abre **Custom domains** → **Set up a custom domain** e introduce `snowsill.d9911.org`. No crees antes el registro CNAME a mano: lo añade Cloudflare.
+
+**GitHub Pages**, `d9911.github.io/Snowsill`: **Settings** → **Pages** → **Source: GitHub Actions**, y después ejecuta el proceso **GitHub Pages** en la pestaña **Actions**. Para publicar con cada push, añade la variable del repositorio `DEPLOY_GITHUB_PAGES` con el valor `true`.
+
+La dirección principal sigue siendo `snowsill.d9911.org` en ambos servicios. Si solo usas GitHub Pages, da a la variable `SITE_URL` el valor `https://d9911.github.io/Snowsill/`. GitHub Pages no lee `_headers`, así que las cabeceras de seguridad funcionan solo en Cloudflare.
+
 ## Estructura
 
 ```text
 index.html                  marcado y metadatos
 src/                        código del sitio
   app/                      punto de entrada que conecta las funciones y estilos globales
-  features/snow/            la nieve: domain (montones, bolas, constructor) → ui (bordes, dibujo)
+  features/snow/            la nieve: domain (montones, granos, bolas, constructor) → ui (bordes, dibujo)
   features/window-pane/     pueblo en WebGL, vaho y escarcha
   features/word/            la palabra gigante
   features/weather/         controles y código
@@ -109,7 +130,7 @@ src/                        código del sitio
   download/                 la nieve en un archivo, creado por tools/bundle.mjs
   fonts/                    fuentes (SIL OFL 1.1)
   img/                      iconos
-tools/                      archivo único e iconos
+tools/                      archivo único, carpeta publicada e iconos
 ```
 
 `domain` contiene reglas sin API del navegador y tiene pruebas. Las funciones no se importan entre sí; las conecta `src/app/main.js`.

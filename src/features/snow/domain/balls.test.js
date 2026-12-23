@@ -128,3 +128,50 @@ test('the hand rolls a big ball out of deep snow', () => {
   assert.equal(ball.ledge, 'form');
   assert.ok(ball.r > 25, `radius ${ball.r}`);
 });
+
+test('the hand rolls a ball equally well at any refresh rate and speed', () => {
+  for (const rate of [30, 60, 120, 144]) {
+    for (const speed of [30, 100, 400]) {
+      const { balls, drift, ledges } = scene(0.6);
+      const y = 400 + drift.topAt(50);
+      const ball = balls.add({ x: 150, y, r: 8 });
+      balls.grab(ball, 150, y);
+      for (let x = 150; x < 400; x += speed / rate) {
+        balls.move(x, y);
+        balls.step(1 / rate, ledges);
+      }
+      assert.ok(ball.r > 25, `${rate} Hz, ${speed} px/s: radius ${ball.r}`);
+    }
+  }
+});
+
+test('a ball rolls down a heap at any refresh rate', () => {
+  for (const rate of [30, 60, 120]) {
+    const { balls, drift, ledges } = scene(0);
+    for (let i = 0; i < drift.count; i += 1) drift.h[i] = Math.max(0, 34 - Math.abs(i * drift.step - 200) * 0.3);
+    const ball = balls.add({ x: 325, y: 330, r: 14 });
+    for (let t = 0; t < 3; t += 1 / rate) balls.step(1 / rate, ledges);
+    assert.ok(ball.x - 325 > 80, `${rate} Hz: ${ball.x - 325}`);
+  }
+});
+
+test('a thrown snowball flies, knocks the head off and breaks into grains', () => {
+  const { drift, ledges } = scene(0.6);
+  let sprayed = 0;
+  const balls = new Balls({ onSpray: ({ area }) => { sprayed += area; } });
+  const run = (seconds) => { for (let t = 0; t < seconds; t += 1 / 120) balls.step(1 / 120, ledges); };
+  const body = balls.add({ x: 450, y: 400 + drift.topAt(350) - 15, r: 19 });
+  run(0.5);
+  const head = balls.add({ x: 450, y: body.y - 38, r: 13 });
+  run(1);
+  assert.equal(body.up, head);
+  const snowball = balls.add({ x: 250, y: head.y - 40, r: 12 });
+  balls.grab(snowball, 250, snowball.y);
+  balls.release(1100, 0);
+  run(0.1);
+  assert.ok(snowball.x > 340);
+  run(0.6);
+  assert.equal(snowball.isGone, true);
+  assert.equal(body.up, null);
+  assert.ok(sprayed > 200);
+});

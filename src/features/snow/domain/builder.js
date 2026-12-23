@@ -1,4 +1,4 @@
-const ENOUGH = 0.38; // share of the snow a ledge needs before a snowman
+const ENOUGH = 0.3; // share of the snow a ledge needs before a snowman
 const FIRST_PAUSE = 1.2; // s between snowmen until there are enough of them
 const LOSS_PAUSE = 8; // s after a snowman was thrown away
 

@@ -67,11 +67,17 @@
         <label><input type="radio" name="hour" value="dusk" /><span data-i18n="dusk">Dusk</span></label>
         <label><input type="radio" name="hour" value="night" /><span data-i18n="night">Night</span></label>
       </div>
-      <select class="language" id="language" aria-label="Language" data-i18n-label="language">
-        <option value="en" lang="en">English</option>
-        <option value="ru" lang="ru">Русский</option>
-        <option value="es" lang="es">Español</option>
-      </select>
+      <div class="language">
+        <button class="language__button" id="language-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="language-list">
+          <span class="visually-hidden" data-i18n="language">Language</span>
+          <span data-language-name>English</span>
+        </button>
+        <div class="language__list" id="language-list" role="menu" aria-labelledby="language-button" hidden>
+          <button type="button" role="menuitemradio" aria-checked="true" tabindex="-1" lang="en" value="en">English</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="ru" value="ru">Русский</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="es" value="es">Español</button>
+        </div>
+      </div>
     </header>
     <main id="content" tabindex="-1">
       <div class="hero">
@@ -114,7 +120,7 @@
           </div>
           <div>
             <dt data-i18n="roll">Roll</dt>
-            <dd data-i18n="roll_text">Press on the snow and drag along the ledge. The ball grows and leaves a trail.</dd>
+            <dd data-i18n="roll_text">Press on the snow and drag along the ledge. The ball grows, leaves a trail and rolls down the heaps.</dd>
           </div>
           <div>
             <dt data-i18n="stack">Stack</dt>

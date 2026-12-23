@@ -24,6 +24,11 @@
   color: var(--dim);
 }
 
+/* An open menu lies above the snow. */
+.header:has([aria-expanded='true']) {
+  z-index: 2147483001;
+}
+
 /* What the hand can do with the snow. */
 .moves {
   display: grid;

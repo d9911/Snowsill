@@ -168,13 +168,14 @@ const GRAVITY = 1800; // px/s²
 const FASTEST = 2200; // px/s
 const SMALLEST = 5; // px, radius of a new ball
 const LARGEST = 50;
-const PACKING = 1.4; // rolled snow gives a ball this much more area, so it grows visibly
+const PACKING = 1.6; // rolled snow gives a ball this much more area, so it grows visibly
 const TALLEST = 3; // balls in one snowman
 const BREAK_SPEED = 650; // a snowman falls apart
-const SHATTER_SPEED = 1300; // a ball turns back into snow
 const MOST_LOOSE = 16;
 const SINK = 0.3; // a ball sinks into the snow by this share of its radius
-const STICKY = 18; // px, a ball in the hand keeps to the snow until it is lifted higher
+const STEEP = 0.05; // a ball starts rolling by itself on a slope steeper than this
+const CRAWL = 5; // px/s, a slower ball on flat snow stops
+const STICKY = 20; // px, a ball in the hand keeps to the snow until it is lifted higher
 const OVERLAP = 0.82; // how deep one ball sits in another
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -185,17 +186,19 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
  * A ledge is { key, left, top, drift }; a resting ball remembers its place on the ledge and follows it.
  */
 class Balls {
-  constructor({ onBurst = () => {} } = {}) {
+  /** onSpray gets snow that left a ball: { x, y, area, speed, vx }. Without it the snow goes straight to the drift. */
+  constructor({ onBurst = () => {}, onSpray = null } = {}) {
     this.list = [];
     this.held = null;
     this.gravity = 1;
     this.onBurst = onBurst;
+    this.onSpray = onSpray;
   }
 
   add({ x, y, r = SMALLEST, target = 0, ledge = null, scarf = 0 }) {
     const ball = {
       x, y, r, target, ledge, scarf,
-      px: x, py: y, vx: 0, vy: 0, angle: 0, spin: 0, lx: 0, ly: 0, off: 0, face: 0, up: null, down: null, isHidden: false,
+      travel: 0, px: x, py: y, vx: 0, vy: 0, angle: 0, spin: 0, lx: 0, ly: 0, off: 0, face: 0, up: null, down: null, isHidden: false,
     };
     this.list.push(ball);
     this.limit();
@@ -232,6 +235,7 @@ class Balls {
 
   remove(ball) {
     if (!this.list.includes(ball)) return;
+    ball.isGone = true;
     this.detach(ball);
     if (ball.up) this.detach(ball.up);
     if (this.held?.ball === ball) this.held = null;
@@ -255,6 +259,16 @@ class Balls {
       if (!ball.isHidden && Math.hypot(ball.x - x, ball.y - y) < ball.r + 4) return ball;
     }
     return null;
+  }
+
+  /** Snow sticks to a ball. */
+  feed(ball, area) {
+    ball.r = Math.min(LARGEST, Math.sqrt(ball.r ** 2 + (area * PACKING) / Math.PI));
+  }
+
+  /** A small snowball breaks sooner than a big packed one. */
+  strength({ r }) {
+    return 620 + r * 22;
   }
 
   /** Takes a ball with everything on it. The balls below stay. */
@@ -281,11 +295,17 @@ class Balls {
   }
 
   /** A fast pointer pushes a ball away. */
-  push(ball, vx, vy) {
+  kick(ball, vx, vy) {
     const root = this.root(ball);
     const share = root.up ? 0.2 : 0.45;
     root.vx = clamp(root.vx + vx * share, -900, 900);
     if (vy < 0) this.hop(root, Math.min(420, -vy * share));
+  }
+
+  /** A slow pointer rolls a single ball in front of itself. */
+  nudge(ball, vx) {
+    if (ball.up || ball.down || !ball.ledge) return;
+    if (ball.vx * vx < 0 || Math.abs(ball.vx) < Math.abs(vx)) ball.vx = clamp(vx, -900, 900);
   }
 
   hop(ball, speed = 380) {
@@ -387,26 +407,55 @@ class Balls {
       best = distance ? { depth, nx: -dx / distance, ny: -dy / distance } : { depth, nx: 0, ny: -1 };
     }
     if (best && drift.joined && lx > 0 && lx < drift.width) {
-      // Small heaps must not throw the ball about.
-      best.nx *= 0.35;
-      best.ny = -Math.sqrt(1 - best.nx ** 2);
+      // Snow is soft: it carries the ball straight up, and slope() makes it roll.
+      best.nx = 0;
+      best.ny = -1;
     }
     return best;
   }
 
-  /** Snow holds a ball that is rolled by hand, so the hand need not follow the ledge exactly. */
-  stick(ball, { left, top, drift }) {
+  /** Snow holds a ball that is rolled by hand, so the hand need not follow the ledge exactly. A lifted ball is free. */
+  stick(ball, { left, top, drift }, reach) {
     const i = drift.index(ball.x - left);
     if (ball.x < left || ball.x > left + drift.width || !(drift.h[i] > 0.5 || drift.joined)) return;
     const gap = top + drift.base[i] - Math.max(0, drift.h[i] - ball.r * SINK) - (ball.y + ball.r);
-    if (gap > 0 && gap < STICKY) ball.y += gap + 0.5;
+    if (gap > 0 && gap < reach) ball.y += gap + 0.5;
+  }
+
+  /** The front of a rolling ball takes new snow; a part of it flies up as grains. */
+  collect(ball, drift, lx, direction, isHeld) {
+    const isUphill = this.slope(ball, drift, lx) * direction < -0.05;
+    const half = ball.travel / 2 + drift.step;
+    // The same way takes the same snow, however many frames it lasts.
+    const left = isHeld ? 0.03 : isUphill ? 0.4 : 0.93;
+    const share = 1 - left ** (ball.travel / (half * 2));
+    const area = drift.scoop(lx + direction * ball.r * 0.6, half, share) + (isHeld ? drift.scoop(lx, ball.r * 0.5, 0.3) : 0);
+    ball.travel = 0;
+    const loose = this.onSpray ? area * 0.3 : 0;
+    this.feed(ball, area - loose);
+    if (loose > 1) this.onSpray({ x: ball.x + direction * ball.r * 0.8, y: ball.y + ball.r * 0.7, area: loose, speed: 90, vx: ball.vx * 0.2, size: 14 });
+  }
+
+  /** Slope of the snow under a ball; more than zero goes down to the right. */
+  slope(ball, drift, lx) {
+    const reach = Math.max(drift.step * 2, ball.r * 0.9);
+    if (lx < 0) return -1;
+    if (lx > drift.width) return 1;
+    const height = (x) => drift.base[drift.index(x)] - drift.h[drift.index(x)];
+    const here = height(lx);
+    const right = (height(Math.min(drift.width, lx + reach)) - here) / reach;
+    const left = (height(Math.max(0, lx - reach)) - here) / reach;
+    if (right > 0 || left > 0) return right >= left ? right : -left;
+    // In its own furrow a ball stays; when it moves, the snow ahead holds it.
+    if (!ball.vx) return 0;
+    return ball.vx > 0 ? right : -left;
   }
 
   touch(ball, ledge, dt, isHeld, before) {
     // The hand may pull a ball down through a ledge, and a rising ball passes it from below.
-    if (isHeld && this.held.y + this.held.dy > ledge.top + 60) return false;
+    if (isHeld && this.held.y + this.held.dy > ledge.top + 110) return false;
     if (!isHeld && ball.vy < -30 && before !== ledge.key) return false;
-    if (isHeld && !ball.up) this.stick(ball, ledge);
+    if (isHeld && !ball.up) this.stick(ball, ledge, before === ledge.key ? STICKY : 6);
     const contact = this.contact(ball, ledge, before === ledge.key);
     if (!contact) return false;
     const { depth, nx, ny } = contact;
@@ -419,7 +468,7 @@ class Balls {
       const bounce = impact > 150 ? 0.22 : 0;
       ball.vx -= (1 + bounce) * speed * nx;
       ball.vy -= (1 + bounce) * speed * ny;
-      if (!isHeld && impact > SHATTER_SPEED) {
+      if (!isHeld && impact > this.strength(ball)) {
         this.shatter(ball, ledge.drift, lx);
         return true;
       }
@@ -428,30 +477,34 @@ class Balls {
     }
     ball.ledge = ledge.key;
 
-    const depthHere = ledge.drift.h[ledge.drift.index(lx)];
     if (!isHeld) {
-      ball.vx *= Math.exp(-dt * (ball.up ? 7 : 0.9 + depthHere * 0.05));
-      if (Math.abs(ball.vx) < (ledge.drift.joined ? 5 : 1.5)) ball.vx = 0;
+      // Everything here goes by time, not by frames: a fast screen must not hold the ball.
+      const snow = ledge.drift.h[ledge.drift.index(lx)];
+      const slope = ledge.drift.joined ? this.slope(ball, ledge.drift, lx) : nx;
+      // A ball that rolls uphill pushes into soft snow, so the slope holds it less.
+      const grip = slope * ball.vx < 0 ? 0.3 : 0.7;
+      if (ledge.drift.joined && !ball.up) ball.vx += GRAVITY * this.gravity * grip * (slope / Math.hypot(1, slope)) * dt;
+      ball.vx *= Math.exp(-dt * (ball.up ? 7 : 0.6 + snow * 0.025));
+      if (Math.abs(slope) < STEEP && Math.abs(ball.vx) < CRAWL) ball.vx = 0;
     }
     const rolled = ball.x - ball.px;
     if (!ball.up) {
       ball.angle += rolled / ball.r;
       ball.spin = ball.vx / ball.r;
-      if (Math.abs(rolled) > 0.25 && ball.r < LARGEST) {
-        const area = ledge.drift.scoop(lx, ball.r * 0.8, 0.75);
-        ball.r = Math.min(LARGEST, Math.sqrt(ball.r ** 2 + (area * PACKING) / Math.PI));
-      }
+      ball.travel += Math.abs(rolled);
+      if (ball.travel > 1.5 && ball.r < LARGEST) this.collect(ball, ledge.drift, lx, Math.sign(rolled), isHeld);
     }
     return true;
   }
 
   /** Balls against balls: a soft landing on top builds a snowman, anything else is a knock. */
   collide() {
-    for (let i = 0; i < this.list.length; i += 1) {
-      for (let j = i + 1; j < this.list.length; j += 1) {
-        const a = this.list[i];
-        const b = this.list[j];
-        if (a.isHidden || b.isHidden || this.root(a) === this.root(b)) continue;
+    const all = [...this.list];
+    for (let i = 0; i < all.length; i += 1) {
+      for (let j = i + 1; j < all.length; j += 1) {
+        const a = all[i];
+        const b = all[j];
+        if (a.isGone || b.isGone || a.isHidden || b.isHidden || this.root(a) === this.root(b)) continue;
         const distance = Math.hypot(b.x - a.x, b.y - a.y) || 0.01;
         if (distance < a.r + b.r - 0.5) this.meet(a, b, distance);
       }
@@ -501,9 +554,14 @@ class Balls {
       const kick = push * weight;
       root.vx += nx * kick * sign;
       root.vy += ny * kick * sign;
-      if (kick > 170 && (ball.up || ball.down)) this.knock(ball, nx * kick * sign, ny * kick * sign);
+      // A head is held only by its own weight, a body by the whole snowman.
+      const jolt = ball.down && weight ? push / ball.r ** 2 : kick;
+      if (jolt > 170 && (ball.up || ball.down)) this.knock(ball, nx * jolt * sign, ny * jolt * sign);
     }
     if (-speed > 260) this.onBurst(lower.x + nx * lower.r, lower.y + ny * lower.r, 7, -speed * 0.15);
+    // A snowball breaks against a snowman or another ball.
+    const thrown = [upper, lower].filter((ball) => !ball.up && !ball.down && !ball.target && this.held?.ball !== ball).sort((one, two) => one.r - two.r)[0];
+    if (thrown && -speed > this.strength(thrown) * 0.7) this.shatter(thrown);
   }
 
   /** Knocks a ball out of a snowman, together with the balls above it. */
@@ -525,8 +583,9 @@ class Balls {
 
   shatter(ball, drift, lx) {
     this.scatter(ball, 220);
-    this.onBurst(ball.x, ball.y, Math.round(10 + ball.r), 190);
-    if (lx >= 0 && lx <= drift.width) drift.deposit(lx, ball.r ** 2);
+    const area = (Math.PI * ball.r ** 2) / PACKING;
+    if (this.onSpray) this.onSpray({ x: ball.x, y: ball.y, area, speed: 260, vx: ball.vx * 0.35, width: ball.r * 0.7, size: 34 });
+    else if (drift && lx >= 0 && lx <= drift.width) drift.deposit(lx, area);
     this.remove(ball);
   }
 
@@ -564,7 +623,7 @@ return { Balls };
 })();
 
 const { Builder } = (() => {
-const ENOUGH = 0.38; // share of the snow a ledge needs before a snowman
+const ENOUGH = 0.3; // share of the snow a ledge needs before a snowman
 const FIRST_PAUSE = 1.2; // s between snowmen until there are enough of them
 const LOSS_PAUSE = 8; // s after a snowman was thrown away
 
@@ -588,6 +647,83 @@ class Builder {
   }
 }
 return { Builder };
+})();
+
+const { Grains } = (() => {
+const GRAVITY = 1400; // px/s²
+const REACH = 58; // px around a ball in the hand where loose snow is pulled to it
+const PULL = 5200; // px/s²
+const MOST = 700;
+
+const random = (min, max) => min + Math.random() * (max - min);
+
+/**
+ * Loose snow. Every grain carries an area of real snow: it leaves a drift, flies,
+ * sticks to the ball in the hand or lands and becomes a part of a drift again.
+ */
+class Grains {
+  constructor() {
+    this.list = [];
+  }
+
+  add(grain) {
+    if (this.list.length < MOST && grain.area > 0) this.list.push({ skip: null, age: 0, ...grain, r: Math.min(5, Math.max(1, Math.sqrt(grain.area / Math.PI))) });
+  }
+
+  /** Splits an area of snow into grains that fly apart. */
+  spray({ x, y, area, speed, vx = 0, lift = 0.6, width = 6, size = 26, skip = null }) {
+    if (area < 0.5) return;
+    const count = Math.max(1, Math.min(60, Math.round(area / size)));
+    for (let i = 0; i < count; i += 1) {
+      const turn = random(0, Math.PI * 2);
+      const force = random(0.25, 1) * speed;
+      this.add({ x: x + random(-width, width), y: y + random(-width, width) * 0.4, vx: vx + Math.cos(turn) * force, vy: Math.sin(turn) * force - speed * lift, area: area / count, skip });
+    }
+  }
+
+  step(seconds, ledges, { gravity = 1, ball = null, onStick = () => {} } = {}) {
+    this.list = this.list.filter((grain) => {
+      grain.age += seconds;
+      grain.vy += GRAVITY * gravity * seconds;
+      if (ball) {
+        const dx = ball.x - grain.x;
+        const dy = ball.y - grain.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance < ball.r + 2) {
+          onStick(grain);
+          return false;
+        }
+        if (distance < ball.r + REACH) {
+          // Snow packs together: the pull beats gravity, and the drag keeps grains from orbiting the ball.
+          const calm = Math.exp(-seconds * 9);
+          grain.vx = grain.vx * calm + (dx / distance) * PULL * seconds;
+          grain.vy = grain.vy * calm + (dy / distance) * PULL * seconds;
+        }
+      }
+      const before = grain.y;
+      grain.x += grain.vx * seconds;
+      grain.y += grain.vy * seconds;
+      return !this.land(grain, before, ledges);
+    });
+  }
+
+  land(grain, before, ledges) {
+    if (grain.vy <= 0) return false;
+    for (const { key, left, top, drift } of ledges) {
+      if (key === grain.skip) continue;
+      const surface = top + drift.topAt(grain.x - left);
+      if (!(grain.y >= surface) || before > surface + 14) continue;
+      drift.deposit(grain.x - left, grain.area);
+      return true;
+    }
+    return false;
+  }
+
+  clean(width, height) {
+    this.list = this.list.filter(({ x, y }) => y < height + 200 && x > -200 && x < width + 200);
+  }
+}
+return { Grains };
 })();
 
 const { Painter } = (() => {
@@ -892,7 +1028,8 @@ const DEFAULTS = {
 };
 
 const REFRESH_MS = 300;
-const CONTROLS = 'a, button, input, select, textarea, label, summary, [contenteditable]';
+const HANDFUL = 17; // px, the largest snowball packed without rolling
+const CONTROLS = 'a, button, input, select, textarea, label, summary, [contenteditable], [role="button"], [role="option"], [role^="menu"]';
 const TAU = Math.PI * 2;
 
 const random = (min, max) => min + Math.random() * (max - min);
@@ -924,7 +1061,8 @@ class Snowsill {
     this.scarf = 0;
     this.pointer = { x: 0, y: 0, vx: 0, vy: 0, at: 0, isKnown: false };
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
-    this.balls = new Balls({ onBurst: (...burst) => this.burst(...burst) });
+    this.grains = new Grains();
+    this.balls = new Balls({ onBurst: (...burst) => this.burst(...burst), onSpray: (snow) => this.grains.spray(snow) });
 
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-hidden', 'true');
@@ -970,15 +1108,13 @@ class Snowsill {
 
   /** Shakes the snow off, for example when a form has an error. */
   shake() {
-    for (const { left, top, drift } of this.ledges) {
-      for (let i = 0; i < drift.count; i += 1) {
-        if (i % 3 === 0 && drift.h[i] > 2) {
-          this.dust.push({
-            x: left + i * drift.step, y: top + drift.base[i] - drift.h[i], r: random(1, 2.8),
-            vx: random(-50, 50), vy: random(-150, -30), life: random(0.5, 1.1),
-          });
-        }
-        drift.h[i] *= 0.25;
+    for (const { key, left, top, drift } of this.ledges) {
+      for (let i = 2; i < drift.count; i += 5) {
+        const x = i * drift.step;
+        const y = top + drift.topAt(x);
+        const area = drift.scoop(x, drift.step * 2, 0.8);
+        // The snow falls past its own ledge and lands on the ones below.
+        if (area > 1) this.grains.spray({ x: left + x, y, area, speed: 90, size: 40, skip: key });
       }
     }
     for (const ball of this.balls.list) {
@@ -1151,12 +1287,44 @@ class Snowsill {
     const ledge = this.snowAt(x, y, 10);
     const isFree = !target.closest?.(CONTROLS);
     this.setCursor((ball || ledge) && isFree ? 'grab' : '');
-    // A slow hand is going to take the ball, a fast one kicks it.
-    if (ball && isFresh && Math.hypot(pointer.vx, pointer.vy) > 700) this.balls.push(ball, pointer.vx, pointer.vy);
+    // A flick kicks the ball, a sideways move rolls it, and a slow hand is going to take it.
+    if (ball && isFresh) {
+      if (Math.hypot(pointer.vx, pointer.vy) > 900) this.balls.kick(ball, pointer.vx, pointer.vy);
+      else if (Math.abs(pointer.vx) > 110 && Math.abs(pointer.vx) > Math.abs(pointer.vy) * 1.2) this.balls.nudge(ball, pointer.vx);
+    }
     if (ledge && isFresh && Math.abs(dx) < 120) {
-      const fallen = ledge.drift.plough(x - ledge.left, dx);
-      if (fallen > 1) this.burst(x + Math.sign(dx) * 14, y, Math.min(6, 1 + fallen / 20), 60, Math.sign(dx) * 40);
-      if (Math.abs(dx) > 5) this.burst(x, y - 4, 1, 70, pointer.vx * 0.15);
+      this.dig(ledge, x, y, dx);
+    }
+  }
+
+  /** The hand goes through a drift: some snow is pushed along, some flies up. */
+  dig({ left, drift }, x, y, dx) {
+    const { vx } = this.pointer;
+    const loose = drift.scoop(x - left, 8, Math.min(0.3, Math.abs(dx) * 0.03));
+    const fallen = drift.plough(x - left, dx);
+    const ahead = Math.sign(dx) * 12;
+    this.grains.spray({ x: x + ahead, y: y - 4, area: loose, speed: 110, vx: clamp(vx * 0.3, -260, 260), size: 18 });
+    this.grains.spray({ x: x + ahead, y, area: fallen, speed: 60, vx: Math.sign(dx) * 70, lift: 0.2, size: 30 });
+  }
+
+  /** While the hand keeps a ball in the snow, grains around fly to it and pack into a snowball. */
+  pack(seconds) {
+    const { held } = this.balls;
+    if (!held || held.ball.up || held.ball.r > HANDFUL) return;
+    const { ball } = held;
+    const ledge = this.ledges.find(({ left, top, drift }) => {
+      const surface = top + drift.topAt(ball.x - left);
+      return ball.y + ball.r > surface - 26 && ball.y < surface + 40;
+    });
+    if (!ledge) return;
+    this.packing = (this.packing ?? 0) + seconds;
+    while (this.packing > 0.014) {
+      this.packing -= 0.014;
+      const x = ball.x + random(-1, 1) * (ball.r + 30);
+      const lx = x - ledge.left;
+      const y = ledge.top + ledge.drift.topAt(lx);
+      const area = Number.isNaN(y) ? 0 : ledge.drift.scoop(lx, ledge.drift.step, 0.3);
+      if (area > 0.8) this.grains.add({ x, y: y - 2, vx: random(-40, 40), vy: random(-190, -70), area });
     }
   }
 
@@ -1168,8 +1336,7 @@ class Snowsill {
     if (!ball) {
       const ledge = this.snowAt(x, y, 12);
       if (!ledge) return;
-      const area = ledge.drift.scoop(x - ledge.left, 12, 0.7);
-      ball = this.balls.add({ x, y: y - 4, r: clamp(Math.sqrt((area * 1.4) / Math.PI), 5, 14) });
+      ball = this.balls.add({ x, y: y - 4, r: 4 }); // pack() makes it grow
     }
     event.preventDefault();
     event.stopPropagation();
@@ -1240,7 +1407,17 @@ class Snowsill {
     balls.gravity = this.options.gravity;
     balls.step(seconds, this.ledges);
     balls.clean(innerWidth, innerHeight);
-    for (const { drift } of this.ledges) drift.settle();
+    this.pack(seconds);
+    const { held: hand } = balls;
+    this.grains.step(seconds, this.ledges, {
+      gravity: this.options.gravity,
+      ball: hand && !hand.ball.up ? hand.ball : null,
+      onStick: ({ area: snow }) => balls.feed(hand.ball, snow),
+    });
+    this.grains.clean(innerWidth, innerHeight);
+    for (const { drift } of this.ledges) {
+      for (let pass = 0; pass < 3; pass += 1) drift.settle();
+    }
 
     ctx.save();
     ctx.beginPath();
@@ -1254,6 +1431,7 @@ class Snowsill {
       else if (kindOf(ledge.key) === 'text' && ledge.bottom > 0 && ledge.top < innerHeight) this.painter.drift(ledge);
     }
     if (held) this.drawBalls((ball) => held.includes(ball));
+    for (const { x, y, r } of this.grains.list) this.painter.flake(x, y, r, 1);
     this.drawDust(seconds);
     ctx.restore();
   }

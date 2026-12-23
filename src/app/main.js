@@ -11,7 +11,7 @@ import { createScrollbar } from '../shared/scrollbar.js';
 
 const find = (selector) => document.querySelector(selector);
 
-const language = createLanguage({ select: find('#language') });
+const language = createLanguage({ root: find('.language') });
 const { translate, formatNumber } = language;
 const pane = createWindowPane(find('.window-pane'));
 createHours({ root: find('.hours'), onChange: (hour) => pane.recolor(hour) });

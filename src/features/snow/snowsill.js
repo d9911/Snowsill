@@ -2,6 +2,7 @@ import { Balls } from './domain/balls.js';
 import { Builder } from './domain/builder.js';
 import { Drift } from './domain/drift.js';
 import { findLedges, isVisible, kindOf, shapeKey, shapeOf } from './ui/ledges.js';
+import { Grains } from './domain/grains.js';
 import { Painter } from './ui/painter.js';
 
 export const DEFAULTS = {
@@ -25,7 +26,8 @@ export const DEFAULTS = {
 };
 
 const REFRESH_MS = 300;
-const CONTROLS = 'a, button, input, select, textarea, label, summary, [contenteditable]';
+const HANDFUL = 17; // px, the largest snowball packed without rolling
+const CONTROLS = 'a, button, input, select, textarea, label, summary, [contenteditable], [role="button"], [role="option"], [role^="menu"]';
 const TAU = Math.PI * 2;
 
 const random = (min, max) => min + Math.random() * (max - min);
@@ -57,7 +59,8 @@ class Snowsill {
     this.scarf = 0;
     this.pointer = { x: 0, y: 0, vx: 0, vy: 0, at: 0, isKnown: false };
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
-    this.balls = new Balls({ onBurst: (...burst) => this.burst(...burst) });
+    this.grains = new Grains();
+    this.balls = new Balls({ onBurst: (...burst) => this.burst(...burst), onSpray: (snow) => this.grains.spray(snow) });
 
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-hidden', 'true');
@@ -103,15 +106,13 @@ class Snowsill {
 
   /** Shakes the snow off, for example when a form has an error. */
   shake() {
-    for (const { left, top, drift } of this.ledges) {
-      for (let i = 0; i < drift.count; i += 1) {
-        if (i % 3 === 0 && drift.h[i] > 2) {
-          this.dust.push({
-            x: left + i * drift.step, y: top + drift.base[i] - drift.h[i], r: random(1, 2.8),
-            vx: random(-50, 50), vy: random(-150, -30), life: random(0.5, 1.1),
-          });
-        }
-        drift.h[i] *= 0.25;
+    for (const { key, left, top, drift } of this.ledges) {
+      for (let i = 2; i < drift.count; i += 5) {
+        const x = i * drift.step;
+        const y = top + drift.topAt(x);
+        const area = drift.scoop(x, drift.step * 2, 0.8);
+        // The snow falls past its own ledge and lands on the ones below.
+        if (area > 1) this.grains.spray({ x: left + x, y, area, speed: 90, size: 40, skip: key });
       }
     }
     for (const ball of this.balls.list) {
@@ -284,12 +285,44 @@ class Snowsill {
     const ledge = this.snowAt(x, y, 10);
     const isFree = !target.closest?.(CONTROLS);
     this.setCursor((ball || ledge) && isFree ? 'grab' : '');
-    // A slow hand is going to take the ball, a fast one kicks it.
-    if (ball && isFresh && Math.hypot(pointer.vx, pointer.vy) > 700) this.balls.push(ball, pointer.vx, pointer.vy);
+    // A flick kicks the ball, a sideways move rolls it, and a slow hand is going to take it.
+    if (ball && isFresh) {
+      if (Math.hypot(pointer.vx, pointer.vy) > 900) this.balls.kick(ball, pointer.vx, pointer.vy);
+      else if (Math.abs(pointer.vx) > 110 && Math.abs(pointer.vx) > Math.abs(pointer.vy) * 1.2) this.balls.nudge(ball, pointer.vx);
+    }
     if (ledge && isFresh && Math.abs(dx) < 120) {
-      const fallen = ledge.drift.plough(x - ledge.left, dx);
-      if (fallen > 1) this.burst(x + Math.sign(dx) * 14, y, Math.min(6, 1 + fallen / 20), 60, Math.sign(dx) * 40);
-      if (Math.abs(dx) > 5) this.burst(x, y - 4, 1, 70, pointer.vx * 0.15);
+      this.dig(ledge, x, y, dx);
+    }
+  }
+
+  /** The hand goes through a drift: some snow is pushed along, some flies up. */
+  dig({ left, drift }, x, y, dx) {
+    const { vx } = this.pointer;
+    const loose = drift.scoop(x - left, 8, Math.min(0.3, Math.abs(dx) * 0.03));
+    const fallen = drift.plough(x - left, dx);
+    const ahead = Math.sign(dx) * 12;
+    this.grains.spray({ x: x + ahead, y: y - 4, area: loose, speed: 110, vx: clamp(vx * 0.3, -260, 260), size: 18 });
+    this.grains.spray({ x: x + ahead, y, area: fallen, speed: 60, vx: Math.sign(dx) * 70, lift: 0.2, size: 30 });
+  }
+
+  /** While the hand keeps a ball in the snow, grains around fly to it and pack into a snowball. */
+  pack(seconds) {
+    const { held } = this.balls;
+    if (!held || held.ball.up || held.ball.r > HANDFUL) return;
+    const { ball } = held;
+    const ledge = this.ledges.find(({ left, top, drift }) => {
+      const surface = top + drift.topAt(ball.x - left);
+      return ball.y + ball.r > surface - 26 && ball.y < surface + 40;
+    });
+    if (!ledge) return;
+    this.packing = (this.packing ?? 0) + seconds;
+    while (this.packing > 0.014) {
+      this.packing -= 0.014;
+      const x = ball.x + random(-1, 1) * (ball.r + 30);
+      const lx = x - ledge.left;
+      const y = ledge.top + ledge.drift.topAt(lx);
+      const area = Number.isNaN(y) ? 0 : ledge.drift.scoop(lx, ledge.drift.step, 0.3);
+      if (area > 0.8) this.grains.add({ x, y: y - 2, vx: random(-40, 40), vy: random(-190, -70), area });
     }
   }
 
@@ -301,8 +334,7 @@ class Snowsill {
     if (!ball) {
       const ledge = this.snowAt(x, y, 12);
       if (!ledge) return;
-      const area = ledge.drift.scoop(x - ledge.left, 12, 0.7);
-      ball = this.balls.add({ x, y: y - 4, r: clamp(Math.sqrt((area * 1.4) / Math.PI), 5, 14) });
+      ball = this.balls.add({ x, y: y - 4, r: 4 }); // pack() makes it grow
     }
     event.preventDefault();
     event.stopPropagation();
@@ -373,7 +405,17 @@ class Snowsill {
     balls.gravity = this.options.gravity;
     balls.step(seconds, this.ledges);
     balls.clean(innerWidth, innerHeight);
-    for (const { drift } of this.ledges) drift.settle();
+    this.pack(seconds);
+    const { held: hand } = balls;
+    this.grains.step(seconds, this.ledges, {
+      gravity: this.options.gravity,
+      ball: hand && !hand.ball.up ? hand.ball : null,
+      onStick: ({ area: snow }) => balls.feed(hand.ball, snow),
+    });
+    this.grains.clean(innerWidth, innerHeight);
+    for (const { drift } of this.ledges) {
+      for (let pass = 0; pass < 3; pass += 1) drift.settle();
+    }
 
     ctx.save();
     ctx.beginPath();
@@ -387,6 +429,7 @@ class Snowsill {
       else if (kindOf(ledge.key) === 'text' && ledge.bottom > 0 && ledge.top < innerHeight) this.painter.drift(ledge);
     }
     if (held) this.drawBalls((ball) => held.includes(ball));
+    for (const { x, y, r } of this.grains.list) this.painter.flake(x, y, r, 1);
     this.drawDust(seconds);
     ctx.restore();
   }

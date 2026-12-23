@@ -1,10 +1,9 @@
 {
   "name": "Snowsill",
   "short_name": "Snowsill",
-  "id": "/",
   "description": "Snow you can push, roll and throw.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "../",
+  "scope": "../",
   "display": "standalone",
   "background_color": "#0d1733",
   "theme_color": "#0d1733",

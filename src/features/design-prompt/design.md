@@ -36,6 +36,8 @@ Accent is for the giant word, the main button and short terms. Snow is white wit
 - Sheets have a 14px radius, controls 6px. No cards for plain text.
 - Footer: years on the left, the project icon in the centre, the author on the right.
 
+- The language opens a small menu on a sheet; a snowball marks the chosen one.
+
 ## Window
 
 - One WebGL fragment shader without libraries: sky, moon or low sun, stars, three rows of gabled houses with snow on the roofs and lit windows, steam, ferns of frost from the edges, and a fade into the ground colour under the texts.
@@ -45,7 +47,8 @@ Accent is for the giant word, the main button and short terms. Snow is white wit
 ## Snow
 
 - A drift is a row of columns with its own limit, so it forms hills. Steep heaps slide. Letters catch snow by their real outline.
-- A ball takes the snow it rolls over, leaves a bare trail, bounces a little and sinks a little. A ball let go right above another one sticks to it: two or three make a snowman with arms, a scarf and a face that follows the pointer.
+- Loose snow is grains with an area. Near the hand they are pulled to the ball and pack into it; elsewhere they fall and join a drift. No snow is lost: a broken ball becomes grains.
+- A ball takes the snow it rolls over, leaves a bare trail, rolls down heaps by itself, bounces a little and sinks a little. The pointer nudges it sideways, a flick kicks it. A ball let go right above another one sticks to it: two or three make a snowman with arms, a scarf and a face that follows the pointer.
 - A hard landing breaks a snowman into balls; a very hard one turns a ball back into snow.
 
 ## Scrollbar

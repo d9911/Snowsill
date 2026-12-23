@@ -1,9 +1,81 @@
 .language {
+  position: relative;
+}
+
+.language__button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 132px;
   min-height: 46px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--sheet);
   color: var(--ink);
   cursor: pointer;
+}
+
+.language__button::after {
+  width: 8px;
+  height: 8px;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  content: '';
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+
+.language__button[aria-expanded='true']::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+.language__list {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  min-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: 0 14px 34px rgb(4 8 22 / 38%);
+}
+
+.language__list button {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.language__list button:hover {
+  background: color-mix(in srgb, var(--line), transparent 72%);
+}
+
+.language__list button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The chosen language is marked with a snowball. */
+.language__list [aria-checked='true']::after {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #7f9dbb;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 40%, #bdd3e8);
+  content: '';
+}
+
+.language__list[hidden] {
+  display: none;
 }

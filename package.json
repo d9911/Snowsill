@@ -5,7 +5,8 @@
   "description": "Snow you can push, roll and throw: it settles on forms, windows and letters of any web page.",
   "type": "module",
   "scripts": {
-    "dev": "npx wrangler dev",
+    "dev": "npm run build && npx wrangler pages dev",
+    "build": "node tools/bundle.mjs --check && node tools/build-site.mjs",
     "bundle": "node tools/bundle.mjs",
     "check": "node .github/scripts/check-site.mjs && node tools/bundle.mjs --check",
     "test": "node --test"

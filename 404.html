@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>This page has melted | Snowsill</title>
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark" />
+    <!-- The host shows this page at any address, so its styles are inside. -->
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        gap: 20px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #0d1733;
+        color: #f3f6ff;
+        font: 1.125rem/1.5 system-ui, sans-serif;
+      }
+
+      h1 {
+        margin: 0;
+        color: #ffcf6b;
+        font-size: clamp(2rem, 7vw, 4rem);
+        line-height: 1.1;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      a {
+        justify-self: start;
+        padding: 12px 22px;
+        border-radius: 6px;
+        background: #ffcf6b;
+        color: #1b1404;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      a:focus-visible {
+        outline: 3px solid #f3f6ff;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>This page has melted</h1>
+    <p>There is nothing at this address, but there is still plenty of snow on the main page.</p>
+    <a href="/">Go to the snow</a>
+  </body>
+</html>

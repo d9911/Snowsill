@@ -13,13 +13,14 @@
 
 **Live:** [snowsill.d9911.org](https://snowsill.d9911.org/)
 
-![A hand rolls two snowballs, puts one on the other to make a snowman, and throws it onto the giant word](docs/demo.gif)
+![A hand rolls two snowballs, puts one on the other to make a snowman, and throws it away](docs/demo.gif)
 
 ## Features
 
 - Settles by itself on an open window, on marked elements, or on the only form of the page.
 - Lies on letters by their real outline, not on a box around them.
 - Heaps up under the mouse and falls off the edge.
+- Is made of grains with real mass: press and hold, and the grains fly to your hand and pack into a snowball. A broken ball turns into grains that lie down in the drift again.
 - Rolls into balls: press on the snow and drag. A ball grows and leaves a bare trail.
 - Stacks: two or three balls make a snowman with a face that follows the pointer. Take off its head, or carry it by the body.
 - Throws: a hard landing breaks a snowman, and a very hard one turns a ball back into snow.
@@ -84,6 +85,7 @@ This is a static site made of ES modules, so it needs an HTTP server. With Node.
 
 ```bash
 npm run dev      # Wrangler with the production headers
+npm run build    # collects the published files in dist/
 npm run check    # syntax, local file references, snowsill.js is up to date
 npm test         # tests of the rules
 npm run bundle   # rebuilds src/download/snowsill.js
@@ -91,13 +93,32 @@ npm run bundle   # rebuilds src/download/snowsill.js
 
 Without Node.js, run `python3 -m http.server 8000` and open [http://localhost:8000](http://localhost:8000).
 
+## Deployment
+
+`npm run build` puts only the files of the site into `dist/`. Both hosts publish that folder.
+
+**Cloudflare Pages**, the main address `snowsill.d9911.org`: **Workers & Pages** → create a Pages application → connect the repository.
+
+| Setting | Value |
+| --- | --- |
+| Project name | `snowsill` |
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+After the first deployment open **Custom domains** → **Set up a custom domain** and enter `snowsill.d9911.org`. Do not create the CNAME record by hand first: Cloudflare adds it.
+
+**GitHub Pages**, `d9911.github.io/Snowsill`: **Settings** → **Pages** → **Source: GitHub Actions**, then run the workflow **GitHub Pages** on the **Actions** tab. To publish on every push, add the repository variable `DEPLOY_GITHUB_PAGES` with the value `true`.
+
+The canonical address stays `snowsill.d9911.org` on both hosts. If GitHub Pages is the only one, set the variable `SITE_URL` to `https://d9911.github.io/Snowsill/`. GitHub Pages does not read `_headers`, so the security headers work only on Cloudflare.
+
 ## Structure
 
 ```text
 index.html                  markup and metadata
 src/                        application code
   app/                      entry point that connects the features, global styles
-  features/snow/            the snow itself: domain (drifts, balls, builder) → ui (ledges, painter)
+  features/snow/            the snow itself: domain (drifts, grains, balls, builder) → ui (ledges, painter)
   features/window-pane/     WebGL town, steam and frost
   features/word/            the giant word
   features/weather/         sliders and the code
@@ -109,7 +130,7 @@ src/                        application code
   download/                 the snow in one file, built by tools/bundle.mjs
   fonts/                    fonts (SIL OFL 1.1)
   img/                      icons
-tools/                      bundle and icons
+tools/                      bundle, published folder and icons
 ```
 
 `domain` holds rules without browser APIs and is covered by tests. Features do not import each other; `src/app/main.js` connects them.
