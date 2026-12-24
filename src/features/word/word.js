@@ -8,7 +8,7 @@ export function createWord({ word, field, form, onChange, onEmpty }) {
     word.style.fontSize = '100px';
     const natural = word.firstChild ? measure() : 1;
     const { clientWidth } = word.parentElement;
-    const tallest = Math.min(innerHeight * 0.34, 330);
+    const tallest = Math.min(innerHeight * 0.31, 330);
     word.style.fontSize = `${Math.min(tallest, (clientWidth / natural) * 100)}px`;
     onChange();
   }

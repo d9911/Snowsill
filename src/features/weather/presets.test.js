@@ -10,7 +10,7 @@ test('the code names only the changed settings', () => {
 
 test('every preset fits the sliders', () => {
   for (const preset of Object.values(PRESETS)) {
-    for (const [name, value] of Object.entries(preset)) assert.ok(value >= SLIDERS[name].min && value <= SLIDERS[name].max, name);
+    for (const [name, value] of Object.entries(preset)) if (SLIDERS[name]) assert.ok(value >= SLIDERS[name].min && value <= SLIDERS[name].max, name);
   }
 });
 

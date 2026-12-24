@@ -1,12 +1,14 @@
+import { randomLook, randomPattern } from './looks.js';
+
 const GRAVITY = 1800; // px/s²
-const FASTEST = 2200; // px/s
+const FASTEST = 3200; // px/s
 const SMALLEST = 5; // px, radius of a new ball
 const LARGEST = 50;
 const PACKING = 1.6; // rolled snow gives a ball this much more area, so it grows visibly
 const TALLEST = 3; // balls in one snowman
 const BREAK_SPEED = 650; // a snowman falls apart
 const MOST_LOOSE = 16;
-const SINK = 0.3; // a ball sinks into the snow by this share of its radius
+const SINK = 0.4; // a ball sinks into the snow by this share of its radius
 const STEEP = 0.05; // a ball starts rolling by itself on a slope steeper than this
 const CRAWL = 5; // px/s, a slower ball on flat snow stops
 const STICKY = 20; // px, a ball in the hand keeps to the snow until it is lifted higher
@@ -24,14 +26,16 @@ export class Balls {
   constructor({ onBurst = () => {}, onSpray = null } = {}) {
     this.list = [];
     this.held = null;
+    this.driven = null;
     this.gravity = 1;
+    this.stickiness = 1;
     this.onBurst = onBurst;
     this.onSpray = onSpray;
   }
 
-  add({ x, y, r = SMALLEST, target = 0, ledge = null, scarf = 0 }) {
+  add({ x, y, r = SMALLEST, target = 0, ledge = null }) {
     const ball = {
-      x, y, r, target, ledge, scarf,
+      x, y, r, target, ledge, look: null, pattern: randomPattern(),
       travel: 0, px: x, py: y, vx: 0, vy: 0, angle: 0, spin: 0, lx: 0, ly: 0, off: 0, face: 0, up: null, down: null, isHidden: false,
     };
     this.list.push(ball);
@@ -73,6 +77,7 @@ export class Balls {
     this.detach(ball);
     if (ball.up) this.detach(ball.up);
     if (this.held?.ball === ball) this.held = null;
+    if (this.driven?.ball === ball) this.driven = null;
     this.list.splice(this.list.indexOf(ball), 1);
   }
 
@@ -81,16 +86,16 @@ export class Balls {
   }
 
   limit() {
-    const loose = this.list.filter((ball) => !ball.up && !ball.down && ball !== this.held?.ball && !ball.target);
+    const loose = this.list.filter((ball) => !ball.up && !ball.down && !this.isLed(ball) && !ball.target);
     if (loose.length > MOST_LOOSE) this.remove(loose[0]);
   }
 
   /* ---------- the hand ---------- */
 
-  find(x, y) {
+  find(x, y, reach = 4) {
     for (let i = this.list.length - 1; i >= 0; i -= 1) {
       const ball = this.list[i];
-      if (!ball.isHidden && Math.hypot(ball.x - x, ball.y - y) < ball.r + 4) return ball;
+      if (!ball.isHidden && Math.hypot(ball.x - x, ball.y - y) < ball.r + reach) return ball;
     }
     return null;
   }
@@ -107,6 +112,7 @@ export class Balls {
 
   /** Takes a ball with everything on it. The balls below stay. */
   grab(ball, x, y) {
+    this.letGo();
     this.detach(ball);
     ball.ledge = null;
     this.stack(ball).forEach((one) => { one.target = 0; });
@@ -136,10 +142,25 @@ export class Balls {
     if (vy < 0) this.hop(root, Math.min(420, -vy * share));
   }
 
-  /** A slow pointer rolls a single ball in front of itself. */
-  nudge(ball, vx) {
-    if (ball.up || ball.down || !ball.ledge) return;
-    if (ball.vx * vx < 0 || Math.abs(ball.vx) < Math.abs(vx)) ball.vx = clamp(vx, -900, 900);
+  /** A pointer that pushes snow rolls a ball in front of itself, without a press. */
+  drive(ball, x, y, ledge) {
+    if (this.driven?.ball !== ball) this.letGo();
+    this.driven = { ball, x, y };
+    ball.ledge = ledge;
+  }
+
+  letGo(vx = 0) {
+    if (!this.driven) return;
+    const { ball } = this.driven;
+    this.driven = null;
+    ball.vx = clamp(vx, -420, 420);
+    ball.vy = 0;
+    this.limit();
+  }
+
+  /** The hand or the pointer moves the ball, so nothing pushes it back. */
+  isLed(ball) {
+    return this.held?.ball === ball || this.driven?.ball === ball;
   }
 
   hop(ball, speed = 380) {
@@ -167,6 +188,7 @@ export class Balls {
     for (const ball of this.list) {
       if (ball.target) this.grow(ball, seconds);
       const isHead = ball.down && !ball.up && !ball.target;
+      if (isHead) ball.look ??= randomLook(); // it stays with the head, wherever the head goes
       ball.face = clamp(ball.face + (isHead ? seconds * 3 : -seconds * 6), 0, 1);
     }
   }
@@ -198,6 +220,15 @@ export class Balls {
     const isHeld = this.held?.ball === ball;
     ball.px = ball.x;
     ball.py = ball.y;
+    if (this.driven?.ball === ball) {
+      const share = Math.min(1, dt * 60);
+      ball.x += (this.driven.x - ball.x) * share;
+      ball.y += (this.driven.y - ball.y) * share;
+      ball.vx = clamp((ball.x - ball.px) / dt, -FASTEST, FASTEST);
+      ball.vy = 0;
+      ball.angle += (ball.x - ball.px) / ball.r;
+      return;
+    }
     if (isHeld) {
       const share = Math.min(1, dt * 40);
       ball.x += (this.held.x + this.held.dx - ball.x) * share;
@@ -287,9 +318,14 @@ export class Balls {
 
   touch(ball, ledge, dt, isHeld, before) {
     // The hand may pull a ball down through a ledge, and a rising ball passes it from below.
-    if (isHeld && this.held.y + this.held.dy > ledge.top + 110) return false;
+    if (isHeld) {
+      // Letters let a ball in from the front, so it can be put inside "C" or "e".
+      const surface = ledge.top + ledge.drift.baseAt(ball.x - ledge.left);
+      const pass = ledge.drift.joined ? 110 : ball.r * 0.5;
+      if (this.held.y + this.held.dy > surface + pass) return false;
+    }
     if (!isHeld && ball.vy < -30 && before !== ledge.key) return false;
-    if (isHeld && !ball.up) this.stick(ball, ledge, before === ledge.key ? STICKY : 6);
+    if (isHeld && !ball.up) this.stick(ball, ledge, before === ledge.key ? STICKY * this.stickiness : 6);
     const contact = this.contact(ball, ledge, before === ledge.key);
     if (!contact) return false;
     const { depth, nx, ny } = contact;
@@ -349,7 +385,7 @@ export class Balls {
     const ground = this.root(lower);
     return (
       !upper.down && !lower.up && !upper.target && !lower.target
-      && this.held?.ball !== upper && this.held?.ball !== ground && ground.ledge
+      && !this.isLed(upper) && !this.isLed(ground) && ground.ledge
       && Math.abs(upper.vy - ground.vy) < 900
       && upper.vy - ground.vy > -20 // not while they fly apart
       && upper.r <= lower.r * 1.6
@@ -369,7 +405,7 @@ export class Balls {
     }
     const top = this.root(upper);
     const low = this.root(lower);
-    const lightness = (ball) => (this.held?.ball === ball ? 0 : 1 / this.stack(ball).reduce((sum, one) => sum + one.r ** 2, 0));
+    const lightness = (ball) => (this.isLed(ball) ? 0 : 1 / this.stack(ball).reduce((sum, one) => sum + one.r ** 2, 0));
     let wTop = lightness(top);
     let wLow = isAbove && low.ledge ? 0 : lightness(low);
     if (!wTop && !wLow) wTop = 1; // the hand cannot press a ball into the ledge
@@ -394,7 +430,7 @@ export class Balls {
     }
     if (-speed > 260) this.onBurst(lower.x + nx * lower.r, lower.y + ny * lower.r, 7, -speed * 0.15);
     // A snowball breaks against a snowman or another ball.
-    const thrown = [upper, lower].filter((ball) => !ball.up && !ball.down && !ball.target && this.held?.ball !== ball).sort((one, two) => one.r - two.r)[0];
+    const thrown = [upper, lower].filter((ball) => !ball.up && !ball.down && !ball.target && !this.isLed(ball)).sort((one, two) => one.r - two.r)[0];
     if (thrown && -speed > this.strength(thrown) * 0.7) this.shatter(thrown);
   }
 
@@ -449,7 +485,7 @@ export class Balls {
   clean(width, height) {
     for (const ball of [...this.list]) {
       const isOut = ball.y > height + 300 || ball.x < -300 || ball.x > width + 300;
-      if (!ball.down && !ball.ledge && isOut && this.held?.ball !== ball) this.removeStack(ball);
+      if (!ball.down && !ball.ledge && isOut && !this.isLed(ball)) this.removeStack(ball);
     }
   }
 }

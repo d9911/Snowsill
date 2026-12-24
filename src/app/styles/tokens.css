@@ -8,8 +8,21 @@
   --accent: #ffcf6b;
   --on-accent: #1b1404;
 
-  --display: 'Dela Gothic One', 'Arial Black', sans-serif;
-  --text: Onest, system-ui, sans-serif;
+  --display: 'Dela Gothic One', 'Arial Black', 'Hiragino Sans', sans-serif;
+  --text: Onest, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', system-ui, sans-serif;
   --side: clamp(16px, 5vw, 72px);
   --recolor: 1.2s;
+}
+
+/* Before the script runs, a light system gets the colours of day instead of a dark flash. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #e4f1f9;
+    --sheet: #f8fcff;
+    --line: #5f8099;
+    --ink: #0b2438;
+    --dim: #3a566b;
+    --accent: #b8281c;
+    --on-accent: #ffffff;
+  }
 }

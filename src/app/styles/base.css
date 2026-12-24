@@ -12,8 +12,9 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* The first colours appear at once; only a chosen hour flows. */
 @media (prefers-reduced-motion: no-preference) {
-  :root {
+  :root.is-ready {
     transition: --ground var(--recolor), --sheet var(--recolor), --accent var(--recolor);
   }
 }

@@ -1,5 +1,5 @@
 const GRAVITY = 1400; // px/s²
-const REACH = 58; // px around a ball in the hand where loose snow is pulled to it
+const REACH = 42; // px around a ball in the hand where loose snow is pulled to it
 const PULL = 5200; // px/s²
 const MOST = 700;
 
@@ -29,7 +29,7 @@ export class Grains {
     }
   }
 
-  step(seconds, ledges, { gravity = 1, ball = null, onStick = () => {} } = {}) {
+  step(seconds, ledges, { gravity = 1, stickiness = 1, ball = null, onStick = () => {} } = {}) {
     this.list = this.list.filter((grain) => {
       grain.age += seconds;
       grain.vy += GRAVITY * gravity * seconds;
@@ -41,11 +41,11 @@ export class Grains {
           onStick(grain);
           return false;
         }
-        if (distance < ball.r + REACH) {
+        if (distance < ball.r + REACH * stickiness) {
           // Snow packs together: the pull beats gravity, and the drag keeps grains from orbiting the ball.
           const calm = Math.exp(-seconds * 9);
-          grain.vx = grain.vx * calm + (dx / distance) * PULL * seconds;
-          grain.vy = grain.vy * calm + (dy / distance) * PULL * seconds;
+          grain.vx = grain.vx * calm + (dx / distance) * PULL * stickiness * seconds;
+          grain.vy = grain.vy * calm + (dy / distance) * PULL * stickiness * seconds;
         }
       }
       const before = grain.y;
@@ -68,6 +68,6 @@ export class Grains {
   }
 
   clean(width, height) {
-    this.list = this.list.filter(({ x, y }) => y < height + 200 && x > -200 && x < width + 200);
+    this.list = this.list.filter(({ x, y }) => y < height + 200 && y > -400 && x > -200 && x < width + 200);
   }
 }

@@ -4,7 +4,7 @@
   align-items: center;
   min-height: 170px;
   margin: 0 var(--side);
-  padding: 34px 0 112px;
+  padding: 18px 0 100px;
 }
 
 .word {
@@ -46,12 +46,13 @@
 .word-form__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-top: 14px;
 }
 
 .word-form__buttons .button {
   flex: 1 1 auto;
+  padding-inline: 9px;
 }
 
 @media (max-width: 860px) {

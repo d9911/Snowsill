@@ -175,3 +175,18 @@ test('a thrown snowball flies, knocks the head off and breaks into grains', () =
   assert.equal(body.up, null);
   assert.ok(sprayed > 200);
 });
+
+test('a ball driven by the pointer pushes the ball in front of it', () => {
+  const { balls, run } = scene(0);
+  const first = balls.add({ x: 200, y: 385, r: 14 });
+  const next = balls.add({ x: 260, y: 385, r: 14 });
+  run(0.5);
+  for (let x = 200; x < 320; x += 4) {
+    balls.drive(first, x, 386, 'form');
+    run(FRAME);
+  }
+  assert.ok(next.x > 320, `${next.x}`);
+  balls.letGo();
+  run(1);
+  assert.equal(first.ledge, 'form');
+});

@@ -12,20 +12,33 @@ test('falling snow stops at the limit of the ledge', () => {
   drift.h.forEach((height, i) => assert.ok(height <= drift.cap[i] + 1e-3));
 });
 
-test('settling and pushing in the middle keep the amount of snow', () => {
-  const drift = box({ startFill: 0.6 });
-  const before = total(drift);
-  drift.plough(150, 20);
-  for (let i = 0; i < 50; i += 1) drift.settle();
-  assert.ok(Math.abs(total(drift) - before) < 0.1);
+test('a pile slides into a pyramid with the same slopes, whatever its size', () => {
+  for (const area of [900, 3600]) {
+    const drift = new Drift({ width: 600, base: boxBase(600, 0), startFill: 0, maxDepth: 60, random: () => 0.5 });
+    drift.heap(300, area, 1, 12);
+    for (let i = 0; i < 180; i += 1) drift.settle(1 / 60);
+    assert.ok(Math.abs(total(drift) - area) < 1);
+    for (let i = 1; i < drift.count; i += 1) assert.ok(Math.abs(drift.h[i] - drift.h[i - 1]) / drift.step < 0.75);
+    const height = Math.max(...drift.h);
+    const width = drift.h.filter((h) => h > 0.5).length * drift.step;
+    assert.ok(width / height > 2.6 && width / height < 7, `${area}: ${width} by ${height}`);
+  }
 });
 
-test('snow pushed over the edge falls off', () => {
-  const drift = box({ startFill: 0.8 });
+test('cutting leaves the snow below the level', () => {
+  const drift = box({ startFill: 1 });
   const before = total(drift);
-  const fallen = drift.plough(292, 30);
-  assert.ok(fallen > 0);
-  assert.ok(Math.abs(before - total(drift) - fallen) < 0.1);
+  const area = drift.cut(100, 160, -8);
+  assert.ok(area > 0);
+  assert.ok(Math.abs(before - total(drift) - area) < 0.1);
+  assert.ok(Math.abs(drift.h[drift.index(130)] - 8) < 0.01);
+});
+
+test('a heap pushed past the end does not disappear', () => {
+  const drift = box({ startFill: 0 });
+  const rest = drift.heap(290, 400, 1, 30);
+  assert.ok(rest > 0);
+  assert.ok(Math.abs(total(drift) + rest - 400) < 0.1);
 });
 
 test('snow does not lie in the gap between letters', () => {
@@ -36,4 +49,12 @@ test('snow does not lie in the gap between letters', () => {
   assert.ok(Number.isNaN(drift.topAt(60)));
   assert.equal(drift.h[30], 0);
   assert.ok(drift.h[12] > 0);
+});
+
+test('a new width keeps the hills and the amount of snow', () => {
+  const old = box({ startFill: 0.7, random: () => 0.3 });
+  const next = new Drift({ width: 420, base: boxBase(420, 0), phase: old.phase });
+  next.inherit(old);
+  assert.equal(next.phase, old.phase);
+  assert.ok(Math.abs(next.fill() - old.fill()) < 0.05);
 });

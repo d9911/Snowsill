@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Snowsill: snow you can push, roll and throw</title>
     <meta name="description" content="Living snow for any web page: it settles on forms, windows and letters, rolls into balls and turns into snowmen." />
+    <link rel="preload" href="src/fonts/dela-gothic-one-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="src/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="src/fonts/fonts.css" />
     <link rel="stylesheet" href="src/app/styles/tokens.css" />
     <link rel="stylesheet" href="src/app/styles/base.css" />
@@ -52,7 +54,7 @@
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript.",
-        "inLanguage": ["en", "ru", "es"],
+        "inLanguage": ["en", "es", "pt", "fr", "it", "de", "pl", "uk", "ru", "ja"],
         "isAccessibleForFree": true
       }
     </script>
@@ -74,8 +76,15 @@
         </button>
         <div class="language__list" id="language-list" role="menu" aria-labelledby="language-button" hidden>
           <button type="button" role="menuitemradio" aria-checked="true" tabindex="-1" lang="en" value="en">English</button>
-          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="ru" value="ru">Русский</button>
           <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="es" value="es">Español</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="pt" value="pt">Português</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="fr" value="fr">Français</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="it" value="it">Italiano</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="de" value="de">Deutsch</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="pl" value="pl">Polski</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="uk" value="uk">Українська</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="ru" value="ru">Русский</button>
+          <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" lang="ja" value="ja">日本語</button>
         </div>
       </div>
     </header>
@@ -88,7 +97,8 @@
           <div class="hero__story">
             <h1 data-i18n="title">Snow you can take in your hand</h1>
             <p data-i18n="lead">
-              It settles on letters, forms and windows. Press on the snow and drag: it rolls into a ball. Put one ball on another, and you have a snowman.
+              It settles on letters, forms and windows. Move the mouse through the snow, and it gathers into a ball. Press to lift the ball, put it on another
+              one, and you have a snowman.
             </p>
           </div>
           <form class="word-form" data-snowsill>
@@ -104,7 +114,8 @@
             />
             <div class="word-form__buttons">
               <button class="button button--main" type="button" data-build data-i18n="build">Build a snowman</button>
-              <button class="button" type="button" data-shake data-i18n="shake">Shake the snow off</button>
+              <button class="button" type="button" data-shake data-i18n="shake">Shake the snow off</button
+              ><button class="button" type="button" data-tornado data-i18n="tornado_short">Tornado</button>
             </div>
           </form>
         </div>
@@ -116,11 +127,15 @@
         <dl class="moves">
           <div>
             <dt data-i18n="push">Push</dt>
-            <dd data-i18n="push_text">Move the mouse through a drift. The snow heaps up in front and falls off the edge.</dd>
+            <dd data-i18n="push_text">
+              Just move the mouse through a drift, no press needed. A ball grows in front, and the snow ahead slides like an avalanche.
+            </dd>
           </div>
           <div>
             <dt data-i18n="roll">Roll</dt>
-            <dd data-i18n="roll_text">Press on the snow and drag along the ledge. The ball grows, leaves a trail and rolls down the heaps.</dd>
+            <dd data-i18n="roll_text">
+              Push a ball with the mouse, or press and drag it, also with a finger. It takes more snow, rolls down heaps and pushes the next one.
+            </dd>
           </div>
           <div>
             <dt data-i18n="stack">Stack</dt>
@@ -135,7 +150,9 @@
 
       <section class="section" aria-labelledby="weather-title">
         <h2 id="weather-title" data-i18n="weather_title">Set your own weather</h2>
-        <p class="section__lead" data-i18n="weather_lead">The sliders change the snow on this page, and the code repeats their settings.</p>
+        <p class="section__lead" data-i18n="weather_lead">
+          The sliders change the snow on this page, and the code repeats their settings. A strong wind blows the snow off, and a tornado takes everything.
+        </p>
         <div class="weather">
           <form class="weather__sliders" data-snowsill>
             <div class="weather__presets">
@@ -156,6 +173,24 @@
             <div class="slider">
               <label for="gravity" data-i18n="gravity">Gravity</label><input type="range" id="gravity" name="gravity" /><output for="gravity"></output>
             </div>
+            <div class="slider">
+              <label for="throwPower" data-i18n="throwPower">Throw</label><input type="range" id="throwPower" name="throwPower" /><output
+                for="throwPower"
+              ></output>
+            </div>
+            <div class="slider">
+              <label for="stickiness" data-i18n="stickiness">Stickiness</label><input type="range" id="stickiness" name="stickiness" /><output
+                for="stickiness"
+              ></output>
+            </div>
+            <fieldset class="winds">
+              <legend class="visually-hidden" data-i18n="wind_kind">Kind of wind</legend>
+              <label><input type="radio" name="windKind" value="steady" /><span data-i18n="wind_steady">Steady</span></label
+              ><label><input type="radio" name="windKind" value="gusty" /><span data-i18n="wind_gusty">Gusty</span></label
+              ><label><input type="radio" name="windKind" value="drifting" /><span data-i18n="wind_drifting">Along the ground</span></label
+              ><label><input type="radio" name="windKind" value="hurricane" /><span data-i18n="wind_hurricane">Hurricane</span></label>
+            </fieldset>
+            <button class="button winds__tornado" type="button" data-tornado data-i18n="tornado">Release a tornado</button>
             <fieldset class="weather__builders">
               <legend class="visually-hidden" data-i18n="snowmen">Snowmen</legend>
               <label class="check"><input type="checkbox" name="autoBuild" /><span data-i18n="autoBuild">Snowmen build themselves</span></label>

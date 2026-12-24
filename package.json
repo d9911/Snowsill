@@ -1,6 +1,6 @@
 {
   "name": "snowsill",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Snow you can push, roll and throw: it settles on forms, windows and letters of any web page.",
   "type": "module",

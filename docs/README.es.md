@@ -13,24 +13,36 @@
 
 **Sitio:** [snowsill.d9911.org](https://snowsill.d9911.org/)
 
-![Una mano hace dos bolas de nieve, pone una sobre otra, sale un muñeco y lo lanza](demo.gif)
+![Una mano hace dos bolas de nieve, pone una sobre otra, sale un muñeco y lo lanza; después un tornado se lleva el resto](demo.gif)
 
 ## Funciones
 
 - Se posa sola en una ventana abierta, en los elementos marcados o en el único formulario de la página.
 - Cae sobre las letras según su contorno real, no sobre un recuadro.
-- Se amontona delante del ratón y cae por el borde.
+- Se mueve con el ratón sin pulsar: delante crece una bola, la nieve se desliza como un alud y la bola empuja a la siguiente.
 - Está hecha de granos con masa real: mantén pulsado y volarán a tu mano para formar una bola. Una bola rota se deshace en granos que vuelven al montón.
-- Se hace bola: pulsa sobre la nieve y arrastra. La bola crece y deja un rastro limpio.
+- Se hace bola. Al pulsar levantas la bola, la mueves o la lanzas; en el teléfono todo se hace con el dedo.
 - Se apila: dos o tres bolas forman un muñeco que sigue el puntero con la mirada. Puedes quitarle la cabeza o llevarlo por el cuerpo.
 - Se lanza: un golpe fuerte rompe el muñeco y uno muy fuerte convierte la bola otra vez en nieve.
+- Todos los muñecos son distintos: la bufanda, el gorro, los ojos, las ramas, la boca y los botones salen al azar. La nariz siempre es una zanahoria y los ojos siguen el puntero. El dormilón se despierta cuando te acercas.
+- Las bolas también tienen dibujos distintos: hoyos, espiral, capas, un copo, ramitas pegadas.
+- Las letras también tienen interior: mete una bola en la «C» o la «e».
+- Cuatro tipos de viento se llevan la nieve, del constante al huracán, y un tornado lo arrasa todo a su paso.
 - Hace muñecos sola, entre el mínimo y el máximo que elijas.
 - Nunca se queda con una pulsación destinada a un botón, un enlace o un campo.
 - La página tiene controles del tiempo y te da el código con los mismos valores.
 - Cuatro horas del día, claras y oscuras; el cristal empañado se limpia con el puntero.
-- Inglés, ruso y español.
+- Diez idiomas: inglés, español, portugués, francés, italiano, alemán, polaco, ucraniano, ruso y japonés. Cada uno tiene su propia palabra gigante.
 
 ## Capturas
+
+Diez idiomas, diez palabras gigantes. Aquí hay ocho:
+
+![Diez idiomas, diez palabras gigantes. Aquí hay ocho](languages.png)
+
+| Cada muñeco es distinto | El tornado lo arrasa todo |
+| --- | --- |
+| ![Cada muñeco es distinto](snowmen.png) | ![El tornado lo arrasa todo](tornado.png) |
 
 | Noche | Ocaso, en español |
 | --- | --- |
@@ -64,10 +76,13 @@ Opciones y sus valores por defecto:
 | `density` | `1` | cuántos copos |
 | `speed` | `1` | a qué velocidad caen |
 | `wind` | `10` | px/s, negativo hacia la izquierda |
+| `windKind` | `'steady'` | `steady` (constante), `gusty` (a ráfagas), `drifting` (a ras de suelo) o `hurricane` (huracán) |
 | `maxDepth` | `34` | px, el grosor máximo |
 | `startFill` | `0.4` | 0..1, nieve que hay desde el principio |
 | `growth` | `1` | a qué ritmo crece la nieve |
 | `gravity` | `1` | peso de las bolas |
+| `throwPower` | `1.6` | hasta dónde vuelan las bolas |
+| `stickiness` | `1` | 0..2, cuánto se pega la nieve a la bola |
 | `snowmen` | `[{ at: 0.68, size: 58 }, { at: 0.86, size: 72 }]` | lugares en el borde (0..1) y alturas en px |
 | `autoBuild` | `true` | los muñecos se hacen solos |
 | `minSnowmen` | `2` | aparecen tantos en cuanto hay nieve suficiente |
@@ -77,7 +92,7 @@ Opciones y sus valores por defecto:
 | `theme` | `'auto'` | `auto`, `dark` o `light`: fondo de la página |
 | `zIndex` | `2147483000` | capa del lienzo |
 
-`mount` devuelve un objeto con `set(options)`, `shake()`, `build()`, `refresh()`, `stop()`, `start()` y `destroy()`. Marca un elemento con `data-snowsill` para ponerle nieve, con `data-snowsill="snow"` para hacerlo sin muñecos o con `data-snowsill="text"` para poner nieve en las letras de una línea.
+`mount` devuelve un objeto con `set(options)`, `shake()`, `build()`, `tornado()`, `refresh()`, `stop()`, `start()` y `destroy()`. Marca un elemento con `data-snowsill` para ponerle nieve, con `data-snowsill="snow"` para hacerlo sin muñecos o con `data-snowsill="text"` para poner nieve en las letras de una línea.
 
 ## Ejecutar en local
 

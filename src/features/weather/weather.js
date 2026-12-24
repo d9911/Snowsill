@@ -1,4 +1,4 @@
-import { PRESETS, SLIDERS, agree, toCode } from './presets.js';
+import { PRESETS, SLIDERS, WIND_SPEEDS, agree, toCode } from './presets.js';
 
 const RESULT_VISIBLE_MS = 3000;
 
@@ -8,12 +8,14 @@ export function createWeather({ root, defaults, translate, formatNumber, onChang
   const status = root.querySelector('[data-code-status]');
   const sliders = Object.fromEntries(Object.keys(SLIDERS).map((name) => [name, root.querySelector(`[name="${name}"]`)]));
   const autoBuild = root.querySelector('[name="autoBuild"]');
+  const kinds = [...root.querySelectorAll('[name="windKind"]')];
   let hideTimer;
 
-  const read = () => ({ ...Object.fromEntries(Object.entries(sliders).map(([name, { valueAsNumber }]) => [name, valueAsNumber])), autoBuild: autoBuild.checked });
+  const read = () => ({ ...Object.fromEntries(Object.entries(sliders).map(([name, { valueAsNumber }]) => [name, valueAsNumber])), autoBuild: autoBuild.checked, windKind: kinds.find(({ checked }) => checked).value });
 
   function write(settings) {
     for (const [name, value] of Object.entries(settings)) if (sliders[name]) sliders[name].value = value;
+    for (const kind of kinds) if (settings.windKind) kind.checked = kind.value === settings.windKind;
   }
 
   function show() {
@@ -29,7 +31,9 @@ export function createWeather({ root, defaults, translate, formatNumber, onChang
 
   for (const [name, slider] of Object.entries(sliders)) Object.assign(slider, SLIDERS[name], { value: defaults[name] });
   autoBuild.checked = defaults.autoBuild;
+  write({ windKind: defaults.windKind });
   root.addEventListener('input', ({ target }) => {
+    if (target.name === 'windKind') sliders.wind.value = WIND_SPEEDS[target.value] * (sliders.wind.valueAsNumber < 0 ? -1 : 1);
     write(agree(read(), target.name));
     show();
     onChange(read());

@@ -13,24 +13,36 @@
 
 **Live:** [snowsill.d9911.org](https://snowsill.d9911.org/)
 
-![A hand rolls two snowballs, puts one on the other to make a snowman, and throws it away](docs/demo.gif)
+![A hand rolls two snowballs, puts one on the other to make a snowman, and throws it away; then a tornado takes the rest](docs/demo.gif)
 
 ## Features
 
 - Settles by itself on an open window, on marked elements, or on the only form of the page.
 - Lies on letters by their real outline, not on a box around them.
-- Heaps up under the mouse and falls off the edge.
+- Moves under the mouse without a press: a ball grows in front of the pointer, the snow ahead slides like an avalanche, and the ball pushes the next one.
 - Is made of grains with real mass: press and hold, and the grains fly to your hand and pack into a snowball. A broken ball turns into grains that lie down in the drift again.
-- Rolls into balls: press on the snow and drag. A ball grows and leaves a bare trail.
+- Rolls into balls. A press lifts a ball, moves it or throws it; on a phone a finger does all of it.
 - Stacks: two or three balls make a snowman with a face that follows the pointer. Take off its head, or carry it by the body.
 - Throws: a hard landing breaks a snowman, and a very hard one turns a ball back into snow.
+- Every snowman is different: scarf, hat, eyes, twigs, mouth and buttons are random. The nose is always a carrot, and the eyes follow the pointer. A sleepy one wakes up when you come close.
+- Snowballs have different patterns too: dents, a spiral, layers, a snowflake, stuck twigs.
+- Letters have an inside too: put a ball into “C” or “e”.
+- Four kinds of wind blow the snow off, from steady to a hurricane, and a tornado takes everything on its way.
 - Builds snowmen by itself, between the smallest and the largest number you set.
 - Never takes a press meant for a button, a link or a field.
 - The page has sliders for the weather and gives you the code with the same settings.
 - Four hours of the day, light and dark; the steamed-up window can be wiped with the pointer.
-- English, Russian and Spanish.
+- Ten languages: English, Spanish, Portuguese, French, Italian, German, Polish, Ukrainian, Russian and Japanese. Every one has a giant word of its own.
 
 ## Screenshots
+
+Ten languages, ten giant words. Here are eight of them:
+
+![Ten languages, ten giant words. Here are eight of them](docs/languages.png)
+
+| Every snowman is different | A tornado takes everything |
+| --- | --- |
+| ![Every snowman is different](docs/snowmen.png) | ![A tornado takes everything](docs/tornado.png) |
 
 | Night | Dusk in Spanish |
 | --- | --- |
@@ -64,10 +76,13 @@ Options and their default values:
 | `density` | `1` | how many flakes |
 | `speed` | `1` | how fast they fall |
 | `wind` | `10` | px/s, minus is to the left |
+| `windKind` | `'steady'` | `steady`, `gusty`, `drifting` (along the ground) or `hurricane` |
 | `maxDepth` | `34` | px, the deepest snow |
 | `startFill` | `0.4` | 0..1, snow that lies from the start |
 | `growth` | `1` | how fast the snow piles up |
 | `gravity` | `1` | weight of the snowballs |
+| `throwPower` | `1.6` | how far the snowballs fly |
+| `stickiness` | `1` | 0..2, how eagerly snow sticks to a ball |
 | `snowmen` | `[{ at: 0.68, size: 58 }, { at: 0.86, size: 72 }]` | places on the ledge (0..1) and heights in px |
 | `autoBuild` | `true` | snowmen build themselves |
 | `minSnowmen` | `2` | this many appear as soon as there is enough snow |
@@ -77,7 +92,7 @@ Options and their default values:
 | `theme` | `'auto'` | `auto`, `dark` or `light`: background of the page |
 | `zIndex` | `2147483000` | layer of the canvas |
 
-`mount` returns an object with `set(options)`, `shake()`, `build()`, `refresh()`, `stop()`, `start()` and `destroy()`. Mark an element with `data-snowsill` to put snow on it, with `data-snowsill="snow"` to do so without snowmen, or with `data-snowsill="text"` to put snow on the letters of one line.
+`mount` returns an object with `set(options)`, `shake()`, `build()`, `tornado()`, `refresh()`, `stop()`, `start()` and `destroy()`. Mark an element with `data-snowsill` to put snow on it, with `data-snowsill="snow"` to do so without snowmen, or with `data-snowsill="text"` to put snow on the letters of one line.
 
 ## Run locally
 

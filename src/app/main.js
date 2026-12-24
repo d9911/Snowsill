@@ -11,7 +11,7 @@ import { createScrollbar } from '../shared/scrollbar.js';
 
 const find = (selector) => document.querySelector(selector);
 
-const language = createLanguage({ root: find('.language') });
+const language = await createLanguage({ root: find('.language') });
 const { translate, formatNumber } = language;
 const pane = createWindowPane(find('.window-pane'));
 createHours({ root: find('.hours'), onChange: (hour) => pane.recolor(hour) });
@@ -37,9 +37,11 @@ language.setListener(() => {
 });
 
 find('[data-shake]').addEventListener('click', () => snow.shake());
+for (const button of document.querySelectorAll('[data-tornado]')) button.addEventListener('click', () => snow.tornado());
 find('[data-build]').addEventListener('click', () => snow.build());
 createDemoWindow({ dialog: find('.demo-window'), opener: find('[data-open-window]'), onToggle: () => snow.refresh() });
 createDesignPrompt({ translate });
 createScrollbar();
 find('[data-years]').textContent = projectYears();
 pane.open();
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('is-ready')));

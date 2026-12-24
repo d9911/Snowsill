@@ -4,7 +4,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const FOLDER = 'src/features/snow/';
-const PARTS = ['domain/drift.js', 'domain/balls.js', 'domain/builder.js', 'domain/grains.js', 'ui/painter.js', 'ui/ledges.js', 'snowsill.js'];
+const PARTS = [
+  'domain/drift.js', 'domain/looks.js', 'domain/balls.js', 'domain/builder.js', 'domain/grains.js', 'domain/tornado.js', 'domain/wind.js',
+  'ui/clothes.js', 'ui/patterns.js', 'ui/painter.js', 'ui/ledges.js', 'snowsill.js',
+];
 const PUBLIC = '{ mount, DEFAULTS }';
 const RESULT = 'src/download/snowsill.js';
 const HEADER = `/*! Snowsill: snow you can push, roll and throw. https://snowsill.d9911.org/ Copyright Denis Gutsuliak, terms in LICENSE */

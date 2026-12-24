@@ -1,6 +1,6 @@
+import { drawPattern } from './patterns.js';
+
 const TAU = Math.PI * 2;
-const SCARVES = ['#b8322f', '#26756f', '#c77d14', '#6a4a9c', '#2f62ad'];
-const DENTS = [[0.45, 0.3, 0.2], [2.4, 0.55, 0.14], [4.1, 0.4, 0.24], [5.4, 0.62, 0.12]]; // angle, distance, size
 
 const COLORS = {
   dark: { flake: '#f4f6fa', top: '#ffffff', low: '#ccd8e8', edge: '#8fa3bf' },
@@ -76,7 +76,7 @@ export class Painter {
     }
   }
 
-  ball({ x, y, r, angle, up, down }) {
+  ball({ x, y, r, angle, up, down, pattern }) {
     if (r < 0.5) return;
     const { ctx, colors } = this;
     ctx.save();
@@ -94,84 +94,38 @@ export class Painter {
     ctx.fill();
     ctx.stroke();
     if (!up && !down) {
-      // Dents show that the ball rolls.
+      // The pattern shows that the ball rolls.
       ctx.rotate(angle);
-      ctx.fillStyle = 'rgba(120, 150, 185, 0.28)';
-      for (const [turn, distance, size] of DENTS) {
-        ctx.beginPath();
-        ctx.ellipse(Math.cos(turn) * distance * r, Math.sin(turn) * distance * r, size * r, size * r * 0.6, turn, 0, TAU);
-        ctx.fill();
-      }
+      drawPattern(ctx, r, pattern);
     }
     ctx.restore();
   }
 
-  /** Arms, scarf and face of a stack; `balls` go from the lowest to the head. */
-  clothes(balls, mouse) {
-    const head = balls.at(-1);
-    const body = balls.at(-2);
-    const { ctx } = this;
-    if (head.face <= 0) return;
-    const show = head.face;
-    const size = body.r + head.r;
-
+  /** Back half first, then the front one, so that the whirl looks round. */
+  tornado(tornado, isFront) {
+    const { ctx, colors } = this;
+    const { height, age } = tornado;
     ctx.save();
+    ctx.strokeStyle = this.isLight ? colors.edge : colors.flake;
     ctx.lineCap = 'round';
-    ctx.globalAlpha = show;
-    ctx.strokeStyle = this.isLight ? '#4c382b' : '#9a7a61';
-    ctx.lineWidth = Math.max(1.2, size * 0.05);
-    const waving = clamp(-(balls[0].vy ?? 0) / 500, -0.6, 0.6);
-    for (const side of [-1, 1]) {
-      const ax = body.x + side * body.r * 0.86;
-      const ay = body.y - body.r * 0.25;
-      const bx = ax + side * size * 0.38 * show;
-      const by = ay - size * (0.2 + waving * 0.4) * show;
+    for (let i = 0; i <= 30; i += 1) {
+      const rise = i / 30;
+      const radius = tornado.radius(rise);
+      const start = (isFront ? 0 : Math.PI) + Math.sin(age * 7 + i) * 0.35;
+      ctx.globalAlpha = (isFront ? 0.2 : 0.11) * (1 - rise * 0.45);
+      ctx.lineWidth = 7 + radius * 0.17;
       ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.moveTo(ax + (bx - ax) * 0.62, ay + (by - ay) * 0.62);
-      ctx.lineTo(bx, by + size * 0.14);
+      ctx.ellipse(tornado.middle(rise), height * (1 - rise * 1.05), radius, radius * 0.2 + 2, 0, start, start + Math.PI * 0.95);
       ctx.stroke();
     }
-
-    const { r } = head;
-    const neck = head.y + r * 0.86;
-    ctx.strokeStyle = SCARVES[balls[0].scarf % SCARVES.length];
-    ctx.lineWidth = size * 0.14;
-    ctx.beginPath();
-    ctx.moveTo(head.x - r * 0.72, neck - size * 0.03);
-    ctx.quadraticCurveTo(head.x, neck + size * 0.13, head.x + r * 0.72, neck - size * 0.03);
-    ctx.moveTo(head.x + r * 0.38, neck + size * 0.05);
-    ctx.lineTo(head.x + r * 0.5 - head.off * 0.6, neck + size * 0.3);
-    ctx.stroke();
-
-    let lookX = 0;
-    let lookY = 0;
-    if (mouse) {
-      const dx = mouse.x - head.x;
-      const dy = mouse.y - head.y;
-      const distance = Math.hypot(dx, dy) || 1;
-      const share = Math.min(1, distance / 120) / distance;
-      lookX = dx * share;
-      lookY = dy * share;
-    }
-    const fx = head.x + lookX * r * 0.22;
-    const fy = head.y - r * 0.1 + lookY * r * 0.16;
-    ctx.fillStyle = '#20242a';
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.arc(fx + side * r * 0.32, fy - r * 0.14, Math.max(1.1, r * 0.105), 0, TAU);
-      ctx.fill();
-    }
-    const direction = lookX < 0 ? -1 : 1;
-    ctx.fillStyle = '#e0702a';
-    ctx.beginPath();
-    ctx.moveTo(fx, fy + r * 0.04);
-    ctx.lineTo(fx + direction * r * (0.25 + Math.abs(lookX) * 0.45), fy + r * 0.2);
-    ctx.lineTo(fx, fy + r * 0.27);
-    ctx.closePath();
-    ctx.fill();
     ctx.restore();
+    for (const { turn, rise, wide, r } of tornado.specks) {
+      const place = (rise + age * 0.45) % 1;
+      const angle = turn + age * (11 - 5 * place);
+      if (Math.sin(angle) > 0 !== isFront) continue;
+      const radius = tornado.radius(place) * wide;
+      this.flake(tornado.middle(place) + Math.cos(angle) * radius, height * (1 - place * 1.05) + Math.sin(angle) * radius * 0.2, r, isFront ? 0.95 : 0.5);
+    }
   }
 }
 
@@ -187,8 +141,4 @@ function drawGrain() {
     if (Math.random() < shadow) ctx.fillRect(x, y, 1.2, 1.2);
   }
   return canvas;
-}
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
 }

@@ -1,8 +1,10 @@
-const REPOSE = 0.5; // steepest slope that snow keeps, height per width
+const REPOSE = 0.55; // slope that lying snow keeps, height per width: a heap of any size has the same shape
 const SMALLEST_RUN = 8; // px; narrower tops (serifs, dots) hold no snow
 const PILE = 1.9; // pushed snow may lie this many times higher than fallen snow
 
-const SMOOTHING = 0.004; // share of a bump that levels in one frame
+const SMOOTHING = 0.0003; // share of a bump that levels in one pass
+const ROUNDING = 0.03; // the same for sliding snow, so that heaps get round tops
+const PASSES = 1900; // per second; this is the speed of an avalanche
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -11,13 +13,14 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
  * of the element; NaN marks a gap, for example the space between two letters.
  */
 export class Drift {
-  constructor({ width, base, step = 3, joined = true, maxDepth = 34, startFill = 0.3, growth = 1, random = Math.random }) {
+  constructor({ width, base, step = 3, joined = true, maxDepth = 34, startFill = 0.3, growth = 1, phase, bare = null, random = Math.random }) {
     this.step = step;
     this.width = width;
     this.base = base;
+    this.bare = bare; // columns where snow cannot fall, for example inside "o"
     this.joined = joined;
     this.growth = growth;
-    this.phase = random() * 100;
+    this.phase = phase ?? random() * 100; // where the hills are
     this.count = base.length;
     this.h = new Float32Array(this.count);
     this.cap = new Float32Array(this.count);
@@ -46,7 +49,7 @@ export class Drift {
     const width = (last - first) * this.step;
     const taper = this.joined ? 26 : 9;
     for (let i = first; i <= last; i += 1) {
-      if (Number.isNaN(this.base[i]) || width < SMALLEST_RUN) {
+      if (Number.isNaN(this.base[i]) || width < SMALLEST_RUN || this.bare?.[i]) {
         this.cap[i] = 0;
         continue;
       }
@@ -57,8 +60,21 @@ export class Drift {
     }
   }
 
+  /** Takes over the snow of the same ledge after it became wider or narrower. */
+  inherit({ h, cap, count }) {
+    for (let i = 0; i < this.count; i += 1) {
+      const old = Math.round((i / (this.count - 1)) * (count - 1));
+      this.h[i] = cap[old] > 0 && this.cap[i] > 0 ? (h[old] / cap[old]) * this.cap[i] : 0;
+    }
+  }
+
   index(x) {
     return clamp(Math.round(x / this.step), 0, this.count - 1);
+  }
+
+  /** Hard surface under x, or NaN over a gap. */
+  baseAt(x) {
+    return x < 0 || x > this.width ? NaN : this.base[this.index(x)];
   }
 
   /** Top of the snow over x, or NaN over a gap. */
@@ -100,38 +116,75 @@ export class Drift {
     return area;
   }
 
-  /** Pushes snow along by dx and returns the area that fell off the ledge. */
-  plough(x, dx, radius = 11) {
-    const direction = Math.sign(dx);
-    if (!direction) return 0;
-    const from = this.index(x - radius);
-    const to = this.index(x + radius);
-    const reach = Math.ceil((radius + Math.min(30, Math.abs(dx))) / this.step);
+  /** Cuts the snow between two places down to a level (measured like `base`) and returns its area. */
+  cut(from, to, level) {
+    let area = 0;
+    for (let i = this.index(Math.min(from, to)); i <= this.index(Math.max(from, to)); i += 1) {
+      const extra = this.h[i] - Math.max(0, this.base[i] - level);
+      if (!(extra > 0)) continue;
+      this.h[i] -= extra;
+      area += extra * this.step;
+    }
+    return area;
+  }
+
+  /** Puts snow in front of something that pushes it; returns the area that found no place. */
+  heap(x, area, direction, width = 24) {
+    const columns = Math.max(2, Math.round(width / this.step));
+    const height = area / (columns * this.step);
+    let left = 0;
+    let i = Math.round(x / this.step);
+    for (let k = 0; k < columns; k += 1, i += direction) {
+      const isBlocked = i < 0 || i >= this.count || Number.isNaN(this.base[i]) || this.h[i] > this.maxDepth * PILE;
+      if (isBlocked) left += height * this.step;
+      else this.h[i] += height;
+    }
+    return left;
+  }
+
+  /** Ground wind: snow creeps along the ledge. Returns the area blown off the end of every surface. */
+  creep(direction, share) {
+    const part = Math.min(0.9, share);
     let fallen = 0;
-    for (let i = from; i <= to; i += 1) {
-      const taken = this.h[i] * 0.5;
-      if (taken < 0.05) continue;
-      this.h[i] -= taken;
-      let place = i;
-      while (place !== i + direction * reach && this.isLinked(direction > 0 ? place + 1 : place)) place += direction;
-      const isOver = place !== i + direction * reach;
-      if (isOver || this.h[place] > this.maxDepth * PILE) fallen += taken * this.step;
-      else this.h[place] += taken;
+    const first = direction > 0 ? this.count - 1 : 0;
+    for (let k = 0, i = first; k < this.count; k += 1, i -= direction) {
+      const moved = this.h[i] * part;
+      if (moved < 0.001) continue;
+      this.h[i] -= moved;
+      if (this.isLinked(direction > 0 ? i + 1 : i)) this.h[i + direction] += moved;
+      else fallen += moved * this.step;
     }
     return fallen;
   }
 
-  /** Steep heaps slide down and small bumps smooth out. */
-  settle() {
+  /** Avalanche: what is steeper than the natural slope slides down until the heap is a pyramid again. */
+  settle(seconds = 1 / 60) {
     const limit = REPOSE * this.step;
-    for (let i = 1; i < this.count; i += 1) {
-      if (!this.isLinked(i)) continue;
-      const difference = this.h[i] - this.h[i - 1];
-      const steep = Math.abs(difference) > limit ? (difference - Math.sign(difference) * limit) * 0.25 : 0;
-      const moved = steep + difference * SMOOTHING;
-      this.h[i] -= moved;
-      this.h[i - 1] += moved;
+    const passes = clamp(Math.round(seconds * PASSES), 1, 32);
+    for (let pass = 0; pass < passes; pass += 1) {
+      // Every second pass goes backwards, so that snow slides equally to both sides.
+      for (let k = 1; k < this.count; k += 1) {
+        const i = pass % 2 ? this.count - k : k;
+        if (!this.isLinked(i)) continue;
+        // The surface slides, not the depth: round corners and letters have slopes of their own.
+        const difference = this.h[i] - this.h[i - 1];
+        const extra = Math.abs(difference) - limit;
+        const moved = extra > 0 ? Math.sign(difference) * extra * 0.4 + difference * ROUNDING : difference * SMOOTHING;
+        this.h[i] -= moved;
+        this.h[i - 1] += moved;
+      }
     }
+  }
+
+  /** Snow that hangs over an end of the ledge breaks off; returns the areas on the left and on the right. */
+  spill(seconds) {
+    if (!this.joined) return [0, 0];
+    const share = Math.min(1, seconds * 14);
+    return [0, this.count - 1].map((i) => {
+      const extra = Math.max(0, this.h[i] - 5) * share;
+      this.h[i] -= extra;
+      return extra * this.step;
+    });
   }
 
   /** Share of the snow the ledge can hold, 0..1. */
