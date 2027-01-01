@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: '7 0 1 1 *'
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,8 @@ jobs:
       - name: Commit the change, if there is one
         run: |
           if git diff --quiet; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # The name of the author, so no bot appears among the contributors.
+          git config user.name 'Denis Gutsuliak'
+          git config user.email 'd.99113@gmail.com'
           git commit -am 'docs: update the project years'
           git push

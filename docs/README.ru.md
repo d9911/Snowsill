@@ -258,7 +258,7 @@ tools/                      сборка файла, dist/ и иконок
 
 <a href="https://d9911.org/"><img alt="Автор: Denis Gutsuliak" src="https://img.shields.io/badge/%D0%90%D0%B2%D1%82%D0%BE%D1%80%3A%20Denis%20Gutsuliak-2B3A55?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPGNpcmNsZSBjeD0iMTIiIGN5PSI4IiByPSI0Ii8%2BPHBhdGggZD0iTTQgMjFjMC01IDE2LTUgMTYgMCIvPjwvc3ZnPg%3D%3D&logoColor=white"></a>
 
-Denis Gutsuliak ([d9911.org](https://d9911.org/)), 2026.
+Denis Gutsuliak ([d9911.org](https://d9911.org/)), 2026–2027.
 
 В файле [LICENSE](../LICENSE) лежат текст GNU GPL v3 и дополнительные условия автора.
 
